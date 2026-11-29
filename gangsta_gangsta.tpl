@@ -2,6 +2,7 @@
 <div id="gangstainterface">
   <div id="end_score_recap"></div>
   <div id="av_resources"></div>
+  <div id="gng_chap"></div>
   <div id="avdecks">
     <div id="twodecks">
       <div id="heists" class="whiteblock genesis">

@@ -176,8 +176,7 @@ define([
             */
 
             setup: function (gamedatas) {
-                console.log( "Starting game setup" );
-                console.log(gamedatas);
+                debug( "Starting game setup", gamedatas );
 
                 // create the animation manager, and bind it to the `game.bgaAnimationsActive()` function
                 this.animationManager = new BgaAnimations.Manager({
@@ -258,6 +257,8 @@ define([
                     dojo.addClass('heists', 'domination');
                     $('victoryCond').style.removeProperty('display');
                 }
+                
+                this.updateChapterTitle();
 
                 this.snitchlist = ebg.stock();
                 this.snitchlist.create(this, $('snitchlist'), this.card_width, this.card_height);
@@ -1733,6 +1734,12 @@ define([
                 return html;
             },
 
+            updateChapterTitle(){
+                debug("updateChapterTitle()", this.gamedatas.activePhaseId);
+                let chap = parseInt(this.gamedatas.activePhaseId) + 1; 
+                document.getElementById('gng_chap').innerText = this.format_string(_('Chapter ${n}'), { 'n': chap });
+            },
+
             /* @Override BGA standard error handling (for specific errors only) */
             showMessage: function (msg, type) {
                 let indexOfIconMoney = msg.indexOf("&lt;span class=");
@@ -2689,6 +2696,7 @@ define([
 
                 this.gamedatas.activePhaseName = this.gamedatas.constants.gamePhases[notif.args.phase];
                 this.gamedatas.activePhaseId = notif.args.phase;
+                this.updateChapterTitle();
 
                 for (let i in notif.args.heists) {
                     var heist = notif.args.heists[i];
