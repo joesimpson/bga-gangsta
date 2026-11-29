@@ -176,7 +176,7 @@ define([
             */
 
             setup: function (gamedatas) {
-                //console.log( "Starting game setup" );
+                console.log( "Starting game setup" );
                 console.log(gamedatas);
 
                 // create the animation manager, and bind it to the `game.bgaAnimationsActive()` function
@@ -213,6 +213,13 @@ define([
                     nb_players++;
                     if (player_id == this.player_id || gamedatas['public_variant'] == true) {
                         this.changePlayerHeistScore(player_id, gamedatas.heist_score);
+                    }
+                    else {
+                        //display public score
+                        /* not working with current version
+                        this.bga.playerPanels.getScoreCounter(player.id).setValue(player.score);
+                        this.changePlayerScore(player_id, player.score);
+                        */
                     }
                 }
 
@@ -389,6 +396,10 @@ define([
 
                 // Setup game notifications to handle (see "setupNotifications" method below)
                 this.setupNotifications();
+
+                //Hide BGA sent score with server side managed public score:
+                //Object.values(gamedatas.players).forEach(player => this.bga.playerPanels.getScoreCounter(player.id).setValue(player.score));
+                //this is not enough because the bga counter is overriden after setup ?
 
                 //console.log( "Ending game setup" );
             },
@@ -1537,7 +1548,10 @@ define([
 
             changePlayerScore: function (playerid, score) {
                 debug("changePlayerScore",playerid, score);
-                $('player_score_' + playerid).innerHTML = score;
+                //$('player_score_' + playerid).innerHTML = score;
+                if (playerid == this.player_id || this.isPublicVariant == true) {
+                    this.bga.playerPanels.getScoreCounter(playerid).setValue(score);
+                }
                 this.gamedatas.players[playerid].score = score;
                 //this.gamedatas.counters['panel_t_pts_'+playerid].counter_value = score;
                 //this takes value from this.scoreCtl which is populated from the player_score and would this be the private score.

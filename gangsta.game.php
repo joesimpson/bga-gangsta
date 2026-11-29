@@ -20,6 +20,7 @@ use Bga\GameFramework\Actions\Types\BoolParam;
 use Bga\GameFramework\Actions\Types\IntArrayParam;
 use Bga\GameFramework\Actions\Types\IntParam;
 use Bga\GameFramework\Actions\Types\StringParam;
+use Bga\GameFramework\Components\Counters\CounterVisibility;
 
 require_once (dirname(__FILE__) . '/modules/DebugTrait.php');
 
@@ -101,6 +102,11 @@ class Gangsta extends Table {
         $this->initializeMoneyOptions();
         $this->isPublic = self::getUniqueValueFromDB('select count(*) from global where global_id=102 and global_value=2') == 1;
         $this->isResources = self::getUniqueValueFromDB('select count(*) from global where global_id=103 and global_value!=1') == 1;
+
+        //2026 : BGA now auto defines the playerScore counter but the value is not the public value : don't show it to everyone
+        $this->bga->playerScore->setVisibility(
+            fn() => boolval($this->isPublic) ? CounterVisibility::VISIBLE : CounterVisibility::SELF,
+        );
     }
 
     private function initializeMoneyOptions() {
