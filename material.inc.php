@@ -2863,7 +2863,7 @@ $this->resource_types = [
     ],
     905 => [
         'ability' => 'private_jet',
-        'influence' => 4,
+        'influence' => 5,
         'name' => clienttranslate('Private jet'),
         'cost' => [
             1 => 0,
@@ -2877,7 +2877,7 @@ $this->resource_types = [
     906 => [
         'ability' => 'media',
         'influence' => 0,
-        'max_influence' => 7,
+        'max_influence' => 6,
         'name' => clienttranslate('Media'),
         'cost' => [
             1 => 0,
@@ -2916,7 +2916,7 @@ $this->resource_types = [
     ],
     909 => [
         'ability' => 'bank',
-        'influence' => 4,
+        'influence' => 3,
         'name' => clienttranslate('Bank'),
         'cost' => [
             1 => 0,
