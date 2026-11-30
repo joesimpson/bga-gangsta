@@ -244,6 +244,12 @@ define([
                         ]);
                         break;
                 }
+                
+                if(this.gamedatas.resources_variant != 1){
+                        this.bga.images.preloadImages([
+                            `theme${this.cards_artwork_theme}/resources_sprite.jpg`, 
+                        ]);
+                }
 
                 this.updateCounters(this.gamedatas.counters);
                 this.addTooltipToClass('player_vault',_('Bank vault'),'');
@@ -1344,6 +1350,7 @@ define([
                             'influence': '<span class="resource_influence_value">'+cardDatas.influence+'</span>'
                         }
                     ),
+                    'cards_artwork': this.cards_artwork_theme,
                 };
                 return tplCardDatas;
             },
@@ -1357,7 +1364,10 @@ define([
                 dojo.place(this.format_block('jstpl_resource_card', tplCardDatas), 'av_resources');
 
                 cardDiv = $('resource_card_' + cardDatas.id);
-                let tipHtml = this.format_block('jstpl_tooltip_resource', tplCardDatas);
+                
+                let tplCardDatasTip = tplCardDatas;
+                tplCardDatasTip.id += '_tip';
+                let tipHtml = this.format_block('jstpl_tooltip_resource', tplCardDatasTip);
                 this.addTooltipHtml(cardDiv.id, tipHtml);
                 return cardDiv;
             },
@@ -1376,7 +1386,9 @@ define([
                 
                 cardDiv = $('resource_card_' + cardDatas.id);
 
-                let tipHtml = this.format_block('jstpl_tooltip_resource', tplCardDatas);
+                let tplCardDatasTip = tplCardDatas;
+                tplCardDatasTip.id += '_tip';
+                let tipHtml = this.format_block('jstpl_tooltip_resource', tplCardDatasTip);
                 this.addTooltipHtml(cardDiv.id, tipHtml);
 
                 return cardDiv;

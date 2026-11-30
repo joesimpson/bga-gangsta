@@ -209,10 +209,15 @@ div.tableWindow table {
     position: absolute;
     top: 0;
     left: 0;
-    background-image: url('img/resources_sprite.jpg');
+    background-image: url('img/theme1/resources_sprite.jpg');
     background-size: 600% 200%;
     border-radius: 6px;
 }
+.resource_card_wrap[data-cards_artwork="2"] .resource_card
+{
+        background-image: url('img/theme2/resources_sprite.jpg');
+        background-size: 600% 300%;
+    }
 .resource_card.selectable {
     cursor: pointer;
     box-shadow: 0px 0px 0px 4px rgb(243,156,18);
@@ -312,6 +317,18 @@ div.tableWindow table {
   background-position-y: 100%;
   background-position-x: 100%;
 }
+
+.resource_card_wrap[data-cards_artwork="2"] .resource_card[data-type="907"],
+.resource_card_wrap[data-cards_artwork="2"] .resource_card[data-type="908"],
+.resource_card_wrap[data-cards_artwork="2"] .resource_card[data-type="909"],
+.resource_card_wrap[data-cards_artwork="2"] .resource_card[data-type="910"],
+.resource_card_wrap[data-cards_artwork="2"] .resource_card[data-type="911"],
+.resource_card_wrap[data-cards_artwork="2"] .resource_card[data-type="912"]
+{
+    /* read line 2 / 3 instead of 2/2 */
+    background-position-y: 50%;
+} 
+
 .resource_card_tooltip .card_wrap{
     margin-bottom: 5px !important; 
 }

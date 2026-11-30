@@ -28,11 +28,13 @@ trait DebugTrait
     self::DbQuery("DELETE FROM `stats` where stats_type >= 10 ");
     self::DbQuery("DELETE FROM `card`");
     //self::DbQuery("UPDATE `global` set global_value = 0 where global_id >= 10 AND global_id < 100 ");
-    self::DbQuery("DELETE FROM `global` where global_id >= 10 AND global_id < 100 or global_id in( 102,103) ");
+    self::DbQuery("DELETE FROM `global` where global_id >= 10 AND global_id < 100 or global_id in( 102,103,104) ");
     self::DbQuery("INSERT INTO `global` (global_id,global_value) VALUES ( 102,".$options[102]." )"); //NOT ENOUGH because of cache
     self::DbQuery("INSERT INTO `global` (global_id,global_value) VALUES ( 103,".$options[103]." )"); //NOT ENOUGH because of cache
+    self::DbQuery("INSERT INTO `global` (global_id,global_value) VALUES ( 104,".$options[104]." )"); //NOT ENOUGH because of cache ?
     self::setGameStateValue( 'publicvariant', $options[102]);
     self::setGameStateValue( 'resourcevariant', $options[103]);
+    self::setGameStateValue( 'cards_artwork', $options[104]);
 
     self::DbQuery("DELETE FROM `player`");
 
