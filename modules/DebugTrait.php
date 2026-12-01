@@ -128,8 +128,9 @@ trait DebugTrait
     }
     */
 
+    $nbResources = count($this->resource_types);
     foreach ($players as $pid => $player) {
-      $this->cards->pickCardsForLocation(12/count($players),'rc_deck','rc_draft',$pid);
+      $this->cards->pickCardsForLocation($nbResources/count($players),'rc_deck','rc_draft',$pid);
     }
     
     //$this->notify->player($playerId,'reloadPage', "/!\ : Refresh page to see cards...", []);

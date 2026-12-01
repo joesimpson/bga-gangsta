@@ -329,6 +329,28 @@ div.tableWindow table {
     background-position-y: 50%;
 } 
 
+.resource_card[data-type="913"],
+.resource_card[data-type="914"],
+.resource_card[data-type="915"],
+.resource_card[data-type="916"]
+{
+    background-image: url('img/theme2/resources_sprite.jpg');
+    background-size: 600% 300%;
+    background-position-y: 100%;
+}
+.resource_card[data-type="913"] {
+    background-position-x: 0%;
+}
+.resource_card[data-type="914"] {
+    background-position-x: 20%;
+}
+.resource_card[data-type="915"] {
+    background-position-x: 40%;
+}
+.resource_card[data-type="916"] {
+    background-position-x: 60%;
+}
+
 .resource_card_tooltip .card_wrap{
     margin-bottom: 5px !important; 
 }
