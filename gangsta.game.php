@@ -757,6 +757,21 @@ class Gangsta extends Table {
         return $money_in_vault;
     }
 
+    function incPlayerMoneyWithResource(int $player_id, int $amount, array $resourceCard) : void {
+        $current_money = self::getUniqueValueFromDB("SELECT player_money FROM player WHERE player_id='$player_id'");
+        $current_money += $amount;
+        self::DbQuery("UPDATE player SET player_money='$current_money' WHERE player_id='$player_id'");
+        $this->notify->all('gainMoney', clienttranslate('${player_name} receives $${money} with the resource card ${resource_name}'), [
+            'i18n' => ['resource_name'],
+            'player_id' => $player_id,
+            'player_name' => $this->getPlayerNameById($player_id),
+            'new_money' => $current_money,
+            'money' => $amount,
+            'resource_name'=> $resourceCard['name'],
+        ]);
+    }
+
+
     function getCompetenceCount($player_id,
                                 $competence,
                                 $onlyUntapped) {
@@ -1791,18 +1806,9 @@ class Gangsta extends Table {
         ){
             if( $resource['ability'] == 'black_market' ){
                 $blackMarketMoney = 2;
-                $current_money += $blackMarketMoney;
                 $deltaMoney += $blackMarketMoney;
                 if(!$readOnly){
-                    self::DbQuery("UPDATE player SET player_money='$current_money' WHERE player_id='$player_id'");
-                    $this->notify->all('pass', clienttranslate('${player_name} receives $${money} with the resource card ${resource_name}'), [
-                        'i18n' => ['resource_name'],
-                        'player_id' => $player_id,
-                        'player_name' => self::getActivePlayerName(),
-                        'new_money' => $current_money,
-                        'money' => $blackMarketMoney,
-                        'resource_name'=> $resource['name'],
-                    ]);
+                    $this->incPlayerMoneyWithResource($player_id, $blackMarketMoney, $resource);
                 }
 
             }
@@ -2649,18 +2655,7 @@ class Gangsta extends Table {
         ){
             //GET 1$
             $printingMoney = 1;
-            $current_money = self::getUniqueValueFromDB("SELECT player_money FROM player WHERE player_id='$player_id'");
-            $current_money += $printingMoney;
-            self::DbQuery("UPDATE player SET player_money='$current_money' WHERE player_id='$player_id'");
-
-            $this->notify->all('gainMoney', clienttranslate('${player_name} receives $${money} with the resource card ${resource_name}'), [
-                'i18n' => ['resource_name'],
-                'player_id' => $player_id,
-                'player_name' => $this->getPlayerNameById($player_id),
-                'new_money' => $current_money,
-                'money' => $printingMoney,
-                'resource_name'=> $resource['name'],
-            ]);
+            $this->incPlayerMoneyWithResource($player_id, $printingMoney, $resource);
 
         }
 
@@ -2671,6 +2666,13 @@ class Gangsta extends Table {
                 'player_name' => self::getActivePlayerName(),
                 'player_id' => $player_id,
             ]);
+            
+            if( isset($resource) && $resource['ability'] == 'crypto_invest'
+            && $resource['state'] == CARD_RESOURCE_STATE_ACTIVE 
+            ){
+                $this->incPlayerMoneyWithResource($player_id, 2, $resource);
+            }
+            
             $nextState = 'playerAction';
         } else {
             $count = $this->getTappedGangsterCount($player_id);

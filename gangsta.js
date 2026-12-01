@@ -1317,6 +1317,7 @@ define([
                     ['bikers_gang', this.format_string(_('At the beginning of your turn, you can look at the first Heist Card from the stack. You will be allowed to perform the heist during this phase by paying $${n} in advance.'),{n:1 })],
                     ['hospital', this.format_string(_('All your gangsters who were eliminated during the game are placed on the Hospital card. You can recover them ( in Available position) when you choose to pass your turn. This does not apply to gangsters who are arrested when a Snitch is revealed.'),{ })],
                     ['indicator_network', this.format_string(_('At the beginning of your turn, you can look at the first gangster from the stack. You can recruit them during this turn. Should they belong to the same family as your Boss, they will cost you $ ${n} less.'),{n:1 })],
+                    ['crypto_invest', this.format_string(_('Receive $${n} at the beginning of your turn if your gang is synchronized.'),{'n':2 })],
                 ]);
                 let description = descriptionMap.get(abilityValue);
                 return description;
