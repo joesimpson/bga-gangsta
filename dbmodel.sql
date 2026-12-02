@@ -35,3 +35,13 @@ CREATE TABLE IF NOT EXISTS `card` (
   `card_skills` int(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`card_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 AUTO_INCREMENT=1 ;
+
+CREATE TABLE IF NOT EXISTS `token` (
+  `token_id` int NOT NULL AUTO_INCREMENT,
+  `token_state` int DEFAULT 0,
+  `token_location` varchar(32) NOT NULL,
+  `token_type` int NOT NULL,
+  `token_player_id` int NULL,
+  PRIMARY KEY (`token_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 AUTO_INCREMENT=1 ;
+

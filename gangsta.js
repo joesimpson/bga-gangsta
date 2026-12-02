@@ -346,6 +346,10 @@ define([
                     }
                 });
                 
+                Object.values(this.gamedatas.tokens).forEach((token) => {
+                    this.addToken(token, false);
+                });
+                
                 Object.values(this.gamedatas.wounded).forEach((card) => {
                     this.addGangsterInPlayerHospital(card.location_arg,card);
                 });
@@ -1003,6 +1007,15 @@ define([
                         else if('skill' in args && 'skill_name' in args) {
                             args.skill_name = _(args.skill_name) + this.formatIconSkill(args.skill);
                         }
+                        
+                        if('token_icon' in args && 'token' in args) {
+                            args.token_icon = this.formatIconToken(args.token);
+                        } else if('token_icon' in args && 'tokens' in args && (args.tokens.length >0 ) ) {
+                            args.token_icon = '';
+                            Object.values(args.tokens).forEach(async (token) => {
+                                args.token_icon += this.formatIconToken(token);
+                            });
+                        }
 
                         if('tableWindowDatas' in args){
                             //we store it in title in order to have at least a title in game logs before opening the game replay
@@ -1302,6 +1315,12 @@ define([
             formatIconClan: function(clan_id){
                 return `<span data-type="${clan_id}" class="custom_icon familyIconLarge"></span>`;
             },
+            formatIconToken: function(token){
+                return `<div id="gng_token_${token.id}" data-token_type="${token.type}" class="gng_token custom_icon familyIconLarge"></div>`;
+            },
+            formatTooltipIconPortToken: function(){
+                return this.formatIconToken({'id': 'tip', 'type': this.gamedatas.constants.TOKEN_TYPE_CARGO});
+            },
             
             formatResourceCardAbilityText: function (abilityValue) {
                 let descriptionMap = new Map([
@@ -1318,6 +1337,22 @@ define([
                     ['hospital', this.format_string(_('All your gangsters who were eliminated during the game are placed on the Hospital card. You can recover them ( in Available position) when you choose to pass your turn. This does not apply to gangsters who are arrested when a Snitch is revealed.'),{ })],
                     ['indicator_network', this.format_string(_('At the beginning of your turn, you can look at the first gangster from the stack. You can recruit them during this turn. Should they belong to the same family as your Boss, they will cost you $ ${n} less.'),{n:1 })],
                     ['crypto_invest', this.format_string(_('Receive $${n} at the beginning of your turn if your gang is synchronized.'),{'n':2 })],
+                    ['port_warehouses', 
+                        this.format_string(_('Each time you perform or participate in a Cooperative Heist ${icon_coop}, add a ${token_icon} token on this card.'),{
+                            'icon_coop':'<span class="reward-icon reward-coop"></span>',
+                            'token_icon': this.formatTooltipIconPortToken() ,
+                        }) 
+                        + "<br/>"
+                        + "<br/>"
+                        + this.format_string(_('At the end of your turn, you may spend ${n} ${token_icon} to play again. (You cannot replay twice in a row.)' ),{
+                            'n': 3,
+                            'token_icon': this.formatTooltipIconPortToken() ,
+                        })
+                        + "<br/>"
+                        + this.format_string(_("At the end of the game, unused ${token_icon} tokens don't give anything." ),{
+                            'token_icon': this.formatTooltipIconPortToken() ,
+                        })
+                    ],
                 ]);
                 let description = descriptionMap.get(abilityValue);
                 return description;
@@ -1552,6 +1587,55 @@ define([
             getHeistHorizontalOffset(typeid) {
                 var offset = typeid % 100; // 209 = 9
                 return offset % 9;        // 9 = 0
+            },
+            
+            addToken: async function (token, animate = true) {
+                debug('addToken', token);
+                let targetPlace = null;
+                let fromPlace = null;
+                let player_id = token.player_id;
+                switch(parseInt(token.type)){
+                    case this.gamedatas.constants.TOKEN_TYPE_CARGO:
+                        if (token.location.startsWith(this.gamedatas.constants.TOKEN_LOCATION_RESOURCE_CARD)) {
+                            let cardId = token.location.split('-')[1];
+                            targetPlace = `resource_card_${cardId}`;
+                            fromPlace = this.bga.playerPanels.getElement(player_id);
+                        }
+                        break;
+                }
+                if(!targetPlace) {
+                    debug('addToken : Unknown target', targetPlace);
+                    return;
+                }
+                if(!fromPlace) {
+                    debug('addToken : Unknown anim source', fromPlace);
+                    return;
+                }
+                let tpl = `<div id="gng_token_${token.id}" data-token_type="${token.type}" class="gng_token"></div>`;
+                dojo.place(tpl, targetPlace);
+                
+                let destinationDiv = document.getElementById(targetPlace);
+                if(! destinationDiv.dataset.nb_tokens ) destinationDiv.dataset.nb_tokens = 0;
+                destinationDiv.dataset.nb_tokens = parseInt(destinationDiv.dataset.nb_tokens) + 1;
+                
+                let div = document.getElementById(`gng_token_${token.id}`);
+
+                if(animate){
+                    //slide from player panel
+                    debug('addToken : start anim ', fromPlace, targetPlace);
+                    await this.animationManager.slideIn(div,  fromPlace, { 'duration' : 2000} );
+                }
+                
+                //update counter
+                if(! this._counters[targetPlace] ){
+                    this._counters[targetPlace] = {};
+                }
+                if(! this._counters[targetPlace]['tokens']){
+                    this._counters[targetPlace]['tokens'] = new ebg.counter();
+                    this._counters[targetPlace]['tokens'].create(`tokens_counter_${targetPlace}`);
+                }
+                this._counters[targetPlace]['tokens'].toValue(destinationDiv.dataset.nb_tokens);
+
             },
 
             changePlayerMoney: function (playerid, money) {
@@ -2369,6 +2453,8 @@ define([
                 this.notifqueue.setSynchronous('gainReward', 500);
                 dojo.subscribe('performedHeistFromDeck', this, "notif_performedHeistFromDeck");
                 this.notifqueue.setSynchronous('performedHeistFromDeck', 1000);
+                dojo.subscribe('newToken', this, "notif_newToken");
+                this.notifqueue.setSynchronous('newToken', 2100);
                 dojo.subscribe('discardHeist', this, "notif_discardHeist");
                 this.notifqueue.setSynchronous('discardHeist', 1000);
                 dojo.subscribe('discardGangster', this, "notif_discardGangster");
@@ -2599,6 +2685,13 @@ define([
                     })
                 );
                 
+            },
+            
+            notif_newToken: async function (notif) {
+                debug("notif_newToken",notif);
+                let tokens = Object.values(notif.args.tokens).forEach(async (token) => {
+                    await this.addToken(token);
+                });
             },
 
             notif_endOfTurn: function (notif) {

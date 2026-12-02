@@ -388,9 +388,44 @@ div.tableWindow table {
     display: flex;
     flex-direction: column;
 }
-.resource_ability_value .reward-icon{
+.resource_ability_value .reward-icon,
+.resource_ability_value .gng_token
+{
     vertical-align: middle;
     margin: 0 1px;
+}
+
+
+.gng_token[data-token_type="1"] {/*TOKEN_TYPE_CARGO */
+    background-image: url('img/sprite_rewards.png');
+    background-position: -427px -255px;
+    background-size: 
+            810.8%  /** w 600px / 74px */   
+            342.9%  /** h 360px / 105px */   
+            ; 
+    /** image ratio : 0.3 */
+    width: calc( 0.3 * 74px );
+    height: calc( 0.3 * 105px );
+    background-position-x: calc(0.3 * (-427px));
+    background-position-y: calc(0.3 * (-255px));
+    border-radius: 0.3em;
+}
+
+.resource_card .resource_counter{
+    color: white;
+    position: absolute;
+    top: 24%;
+    right: 32%;
+    font-size: 28px;
+    font-weight: 500;
+}
+
+.resource_card .gng_token
+{
+    z-index: 2;
+    position: absolute;
+    top: 25%;
+    left: 70%;
 }
 
 .playertableau{

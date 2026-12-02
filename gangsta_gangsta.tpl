@@ -62,7 +62,10 @@
 
 <script type="text/javascript">
    var jstpl_resource_card = '<div class="card_wrap card_sized resource_card_wrap" id="card_wrap_${id}"  data-state="${state}" data-cards_artwork="${cards_artwork}">\
-                             <div class="resource_card card_sized" id="resource_card_${id}" data-type="${type}" data-state="${state}" title="${name}"></div>\
+                            <div class="resource_card card_sized" id="resource_card_${id}" data-type="${type}" data-state="${state}" title="${name}">\
+                              <span class="resource_counter" id="tokens_counter_resource_card_${id}">\
+                              </span>\
+                            </div>\
                          </div>';
    var jstpl_gangster = '<div class="card_wrap card_sized" id="card_wrap_${id}">\
                              <div class="gangster card_sized ${boss} ${extra}" id="gangster_${id}" style="background-position: -${backx}% -${backy}%"></div>\

@@ -21,6 +21,7 @@ use Bga\GameFramework\Actions\Types\IntArrayParam;
 use Bga\GameFramework\Actions\Types\IntParam;
 use Bga\GameFramework\Actions\Types\StringParam;
 use Bga\GameFramework\Components\Counters\CounterVisibility;
+use Bga\GameFramework\Table;
 
 require_once (dirname(__FILE__) . '/modules/DebugTrait.php');
 
@@ -46,6 +47,11 @@ const GLOBAL_END_SCORING = 'end_scoring';
 
 //Pick 2 cards at setup
 const RESOURCE_CARDS_PER_PLAYER = 2;
+
+const TOKEN_LOCATION_RESOURCE_CARD = 'rcard-';//to be followed by card id
+
+const TOKEN_TYPE_CARGO = 1;
+
 
 class Gangsta extends Table {
     use Bga\Games\gansgta\DebugTrait;
@@ -372,6 +378,8 @@ class Gangsta extends Table {
         $result['activePhaseId'] = self::getGameStateValue('activePhase');
         $result['activePhaseName'] = $this->gameConstants['gamePhases'][self::getGameStateValue('activePhase')];
         $result['activeSnitches'] = self::getGameStateValue('activeSnitches');
+        
+        $result['tokens'] = $this->getTokens();
 
         $result['counters'] = $this->getCounters();
         
@@ -772,6 +780,46 @@ class Gangsta extends Table {
         $this->bga->playerStats->inc('moneyGained', $amount, $player_id);
     }
 
+    function addPlayerTokenOnResource(int $player_id, array $resourceCard, int $tokenType, ) : null| array {
+        $tokenLocation = TOKEN_LOCATION_RESOURCE_CARD. $resourceCard['id'];
+        self::DbQuery("INSERT INTO `token` (token_location, token_type, token_player_id) VALUES ( '$tokenLocation', $tokenType, $player_id )");
+
+        $tokenId = Table::DbGetLastId();
+        $token = $this->getFullTokenInfo($tokenId);
+
+        $this->notify->all('newToken', clienttranslate('${player_name} places ${n} ${token_icon} token(s) on the resource card ${resource_name}'), [
+            'i18n' => ['resource_name'],
+            'preserve' => ['tokens'],
+            'player_id' => $player_id,
+            'player_name' => $this->getPlayerNameById($player_id),
+            'n' => 1,
+            'token_icon' => '',
+            'tokens' => [ $token ],
+            'resource_name'=> $resourceCard['name'],
+        ]);
+        return $token;
+    }
+    function addPlayerCargoOnPortWarehouse(int $player_id, ) : null| array {
+        $resource = $this->getHandResourceCard($player_id);
+        if( isset($resource) && $resource['ability'] == 'port_warehouses'
+            && $resource['state'] == CARD_RESOURCE_STATE_ACTIVE 
+        ){
+            $token = $this->addPlayerTokenOnResource($player_id, $resource, TOKEN_TYPE_CARGO);
+
+            return $token;
+        }
+        return null;
+    }
+    
+    function getFullTokenInfo(int $tokenId) : null| array { 
+        $token = self::getObjectFromDB("SELECT token_id id, token_type 'type', token_location location,  token_state state, token_player_id player_id from token WHERE token_id=$tokenId ");
+        return $token;
+    }
+    
+    function getTokens() : array { 
+        $list = self::getCollectionFromDB("SELECT  token_id id, token_type 'type', token_location location,  token_state state, token_player_id player_id from token ");
+        return $list;
+    }
 
     function getCompetenceCount($player_id,
                                 $competence,
@@ -1982,6 +2030,7 @@ class Gangsta extends Table {
                 return ($allGangsters[$item]['location_arg']);
             }, $gangster_ids));
             if (count($playersInvolved) > 1) {
+                //Several players involved = a reward to each involved player
                 $players = $this->getPlayersCompleteInfos();
                 foreach ($playersInvolved as $pid) {
                     self::incStat($coopReward, 'moneyGained', $pid);
@@ -1994,6 +2043,9 @@ class Gangsta extends Table {
                                                'new_money' => $players[$pid]['player_money'] + $coopReward,
                                            ]);
                     $this->updatePlayerVault($pid);
+
+                    $this->addPlayerCargoOnPortWarehouse($pid);
+                    
                     //Cooperating players could an action at the end of the turn
                     $this->addActionToEndTurnWhenAbility($pid,'freeUntapGangster','private_jet');
                 }

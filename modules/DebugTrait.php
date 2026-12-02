@@ -202,6 +202,10 @@ trait DebugTrait
 
     $this->notify->all( 'reloadPage', "/!\ : Refresh page to see gangsters...", []);
   }
+  function debug_portWarehouseCargo(){
+    $playerId = $this->getCurrentPlayerId();
+    $this->addPlayerCargoOnPortWarehouse($playerId);
+  }
   
   function debug_EmptyHand(){
     $playerId = $this->getCurrentPlayerId();
