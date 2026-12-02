@@ -769,6 +769,7 @@ class Gangsta extends Table {
             'money' => $amount,
             'resource_name'=> $resourceCard['name'],
         ]);
+        $this->bga->playerStats->inc('moneyGained', $amount, $player_id);
     }
 
 
@@ -1800,6 +1801,8 @@ class Gangsta extends Table {
             'money' => $leaderComps,
         ]);
         if(!$readOnly) $this->updatePlayerVault($player_id);
+        
+        if(!$readOnly) $this->bga->playerStats->inc('moneyGained', $deltaMoney, $player_id);
         
         $resource = $this->getHandResourceCard($player_id);
         if( isset($resource) && $resource['state'] == CARD_RESOURCE_STATE_ACTIVE 
