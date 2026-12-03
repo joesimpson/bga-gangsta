@@ -358,7 +358,11 @@ $machinestates = array(
         "description" => clienttranslate('${actplayer} may perform an action at the end of this turn'),
         "descriptionmyturn" => clienttranslate('${you} may perform an action at the end of this turn'),
         "type" => "activeplayer",
-        "possibleactions" => array( "actEndUntapGangsters","actSkipEndTurn" ),
+        "possibleactions" => array( 
+            "actEndUntapGangsters",
+            "actSkipEndTurn", 
+            "actEndTokensToReplay", 
+        ),
         "transitions" => array( "stay" => 41,"next" => 40, "skip"=>40, ),
     ),
 

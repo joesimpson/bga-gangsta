@@ -538,6 +538,7 @@ class Gangsta extends Table {
             $card['ability'] = $cardMaterial['ability'];
             $card['cost'] = $cardMaterial['cost'];
             if(isset($cardMaterial['max_influence'])) $card['max_influence'] = $cardMaterial['max_influence'];
+            if(isset($cardMaterial['tokens_block_size'])) $card['tokens_block_size'] = $cardMaterial['tokens_block_size'];
 
             $card['state'] = $this->getCardState($id);
         }
@@ -607,6 +608,13 @@ class Gangsta extends Table {
         return null;
     }
 
+    function getResourceCardById(int $cardId) : array|null {
+        $this->trace("getResourceCardById($cardId) ... ");
+        $cards = [$this->cards->getCard($cardId) ];
+        $this->fillResourceCardsInfo($cards);
+        if(isset($cards) && count($cards)>0) return array_values($cards)[0];
+        return null;
+    }
     /**
      * CHECK IF Enough skills to activate player resource card
      */
@@ -811,14 +819,78 @@ class Gangsta extends Table {
         return null;
     }
     
+    function removePlayerTokens(int $player_id, int $nbTokens, string $fromLocation) {
+        $tokens = $this->getTokensFrom($player_id, $fromLocation);
+        $removedTokens = [];
+        for($k = 0; $k< $nbTokens; $k++){
+            $token = array_shift($tokens);
+            $removedTokens[$token['id']] = $token;
+            $this->deleteToken($token['id']);
+        }
+        // NOTIF tokens
+        $message = '';
+        $card_name = '';
+        if (preg_match("/^" . TOKEN_LOCATION_RESOURCE_CARD . "(?P<card>\d+)$/", $fromLocation, $matches) == 1) {
+            $cardId = intval($matches['card']);
+            $resource = $this->getResourceCardById($cardId);
+            $card_name = $resource['name'];
+            $message = clienttranslate('${player_name} removes ${n} token(s) ${token_icon} from the card ${card_name}');
+        }
+        $this->notify->all('removedTokens', $message, [
+            'i18n' => ['card_name'],
+            'preserve' => ['tokens'],
+            'player_id' => $player_id,
+            'player_name' => $this->getPlayerNameById($player_id),
+            'n' => count($removedTokens),
+            'token_icon' => '',
+            'tokens' => $removedTokens,
+            'card_name'=> $card_name,
+        ]);
+    }
+    
     function getFullTokenInfo(int $tokenId) : null| array { 
         $token = self::getObjectFromDB("SELECT token_id id, token_type 'type', token_location location,  token_state state, token_player_id player_id from token WHERE token_id=$tokenId ");
         return $token;
     }
     
+    function deleteToken(int $tokenId)  { 
+        self::DbQuery("DELETE FROM `token` where token_id=$tokenId ");
+    }
+    
     function getTokens() : array { 
         $list = self::getCollectionFromDB("SELECT  token_id id, token_type 'type', token_location location,  token_state state, token_player_id player_id from token ");
         return $list;
+    }
+    function getTokensFrom(int $player_id,string $location) : array { 
+        $list = self::getCollectionFromDB("SELECT  token_id id, token_type 'type', token_location location,  token_state state, token_player_id player_id from token where token_player_id = $player_id AND token_location ='$location' ");
+        return $list;
+    }
+    function countTokensFrom(int $player_id, string $location) : int { 
+        $result = self::getUniqueValueFromDB("SELECT count(token_id) from token where token_player_id = $player_id AND token_location ='$location' ");
+        return $result;
+    }
+    
+    /**
+     * @return bool will player be allowed the replay again with tokens ?
+     */
+    function playerCanSpendTokensToPlayAgain(int $player_id) : bool 
+    {
+        if (! $this->playerAllowedToPlayAgain($player_id)) {
+            return false;
+        }
+        $resource = $this->getHandResourceCard($player_id);
+        if( !isset($resource) ){
+            return false;
+        }
+        $fromLocation = TOKEN_LOCATION_RESOURCE_CARD.$resource['id'];
+        $nbTokens = $this->countTokensFrom($player_id, $fromLocation);
+        $nbTokensToSpend = $resource['tokens_block_size'];
+
+        if($nbTokens < $nbTokensToSpend) {
+            return false;
+        }
+
+        return true;
     }
 
     function getCompetenceCount($player_id,
@@ -1491,6 +1563,43 @@ class Gangsta extends Table {
         $this->gamestate->nextState('stay');
     }
     
+    function actEndTokensToReplay(
+        #[StringParam()] string $actionType,
+        #[IntParam(name:'n')] int $nbTokens, //just in case for future needs
+        #[IntParam(name:'t')] int $tokenType,//just in case for future needs
+    ) {
+        self::checkAction('actEndTokensToReplay');
+        $player_id = $this->getCurrentPlayerId();
+        $this->trace("actEndTokensToReplay($actionType, $nbTokens, $tokenType) $player_id, ");
+        
+        $args = $this->argEndTurnActions();
+        if(!array_key_exists($actionType, $args['pactions'])) {
+            throw new \Bga\GameFramework\VisibleSystemException("Wrong action type $actionType");
+        }
+        $argsForAction = $args['pactions'][$actionType]['args'];
+        if(!isset($argsForAction) || !isset($argsForAction['amount'])) {
+            throw new \Bga\GameFramework\VisibleSystemException("You cannot replay with tokens");
+        }
+        $possibleAmount = $argsForAction['amount'];
+        if($possibleAmount != $nbTokens) {
+            throw new \Bga\GameFramework\VisibleSystemException("You must spend $possibleAmount tokens");
+        }
+        $token_type = $argsForAction['token_type'];
+        if($token_type != $tokenType) {
+            throw new \Bga\GameFramework\VisibleSystemException("You must spend tokens of type $token_type");
+        }
+
+        //REMOVE TOKENS
+        $fromLocation = $argsForAction['from'];
+        $this->removePlayerTokens($player_id, $nbTokens, $fromLocation);
+        
+        //SAVE info that we want to replay after the turn
+        $this->prepareRewardPlayAgain($player_id);
+
+        $this->removeActionFromEndTurn($player_id,$actionType);
+        $this->gamestate->nextState('stay');
+    }
+
     function actSkipEndTurn() {
         self::checkAction('actSkipEndTurn');
         $player_id = $this->getActivePlayerId();
@@ -2070,22 +2179,8 @@ class Gangsta extends Table {
         } elseif (array_key_exists('action', $heistreward)) {
             //playagain
             if ($heistreward['action']['replay'] > 0) {
-                //probably needs a notification if it is skipped because double replay.
-                $replay = self::getGameStateValue('isReplayTurn');
-                if ($replay != $player_id) {
-                    self::setGameStateValue('isReplayTurn', 0);
-                }
-                if ($replay < 1) {
-                    self::setGameStateValue('replayRewardId', $player_id);
-                    self::setGameStateValue('isReplayTurn', $player_id);
-                    $result = 'replay';
-                }
-                if ($replay == $player_id) {
-                    self::notifyAllPlayers('message', clienttranslate('${player_name} can\'t replay twice in a row'), [
-                        'player_name' => self::getActivePlayerName(),
-                        'player_id' => $player_id,
-                    ]);
-                }
+                $resultReplay = $this->prepareRewardPlayAgain($player_id);
+                if(($resultReplay)) $result = 'replay';
             }
             //Rally
             if ($heistreward['action']['untap'] > 0) {
@@ -2165,6 +2260,44 @@ class Gangsta extends Table {
             }
         }
         return $result;
+    }
+
+    /**
+     * prepare datas in order to play again after the end of the current turn
+     * 
+     * @return bool will we allow the replay ?
+     */
+    function prepareRewardPlayAgain(int $player_id) : bool 
+    {
+        $result = false;
+        $replay = self::getGameStateValue('isReplayTurn');
+        if ($replay != $player_id) {
+            self::setGameStateValue('isReplayTurn', 0);
+        }
+        if ($replay < 1) {
+            self::setGameStateValue('replayRewardId', $player_id);
+            self::setGameStateValue('isReplayTurn', $player_id);
+            $result = true;
+        }
+        if ($replay == $player_id) {
+            $this->notify->all('message', clienttranslate('${player_name} can\'t replay twice in a row'), [
+                'player_name' => $this->getPlayerNameById($player_id),
+                'player_id' => $player_id,
+            ]);
+        }
+        return $result;
+    }
+
+    /**
+     * @return bool will player be allowed the replay again ?
+     */
+    function playerAllowedToPlayAgain(int $player_id) : bool 
+    {
+        $replay = self::getGameStateValue('isReplayTurn');
+        if ($replay == $player_id) {
+            return false;
+        }
+        return true;
     }
 
     function skipDiscard() {
@@ -2584,6 +2717,25 @@ class Gangsta extends Table {
                         ];
                     }
                     break;
+                case 'spendTokensToReplay': 
+                    $canReplay = $this->playerCanSpendTokensToPlayAgain($player_id);
+
+                    //We manage only 1 use case for now : port_warehouses
+                    $token_type = TOKEN_TYPE_CARGO;
+                    $resource = $this->getHandResourceCard($player_id);
+                    $fromLocation = TOKEN_LOCATION_RESOURCE_CARD.$resource['id'];
+                    $nbTokensToSpend = $resource['tokens_block_size'];
+
+                    if($canReplay) {
+                        $args['pactions'][$action] = ['args' => [
+                                'amount' => $nbTokensToSpend,
+                                'token_type' => $token_type,
+                                'actionType' => $action,
+                                'from' => $fromLocation,
+                            ]
+                        ];
+                    }
+                    break;
                 default: 
                     $args['pactions'][$action] = true;
                     break;
@@ -2858,6 +3010,9 @@ class Gangsta extends Table {
         if(!$endTurnActionsAlreadyDone){
             //"Secret society - At the end of your turn, make one of your leaders available for free."
             $endTurnActions = $this->addActionToEndTurnWhenAbility($player_id,'freeUntapLeader','private_society');
+            // "Port warehouses" - At the end of your turn, you MAY spend cargo tokens
+            $canReplay = $this->playerCanSpendTokensToPlayAgain($player_id);
+            if($canReplay) $endTurnActions = $this->addActionToEndTurnWhenAbility($player_id,'spendTokensToReplay','port_warehouses');
 
             if( count($endTurnActions)>0 ){
 

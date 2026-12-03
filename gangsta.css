@@ -411,13 +411,17 @@ div.tableWindow table {
     border-radius: 0.3em;
 }
 
-.resource_card .resource_counter{
+.resource_counter{
     color: white;
     position: absolute;
     top: 24%;
     right: 32%;
     font-size: 28px;
     font-weight: 500;
+}
+
+ .resource_card[data-nb_tokens="0"] .resource_counter{
+    visibility: hidden;
 }
 
 .resource_card .gng_token

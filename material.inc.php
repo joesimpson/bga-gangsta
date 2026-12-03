@@ -2993,6 +2993,7 @@ $this->resource_types = [
             5 => 0,
             6 => 0,
         ],
+        'tokens_block_size' => 3,
     ],
     915 => [
         'ability' => 'dual_allegiance',

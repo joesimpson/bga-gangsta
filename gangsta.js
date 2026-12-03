@@ -729,6 +729,29 @@ define([
                                 destination:$('customActions'),
                             });
                             break;
+                        case 'spendTokensToReplay':
+                            let nbTokens = actionDatas['args'].amount;
+                            let token_type = actionDatas['args'].token_type;
+                            this.statusBar.addActionButton(this.format_string(("${n} ${token_icon} ${arrow} ${gain}"), {
+                                'n': - nbTokens, 
+                                'token_icon' : this.formatIconToken({'id': 'action', 'type': token_type}),
+                                'arrow': `<i class='fa6 fa-arrow-right'></i>`,
+                                'gain' : _('Play again'),
+                                }), 
+                                () => {
+                                    this.bgaPerformAction('actEndTokensToReplay', { 
+                                        'actionType': actionDatas['args'].actionType, 
+                                        'n': nbTokens, 
+                                        't' : token_type,
+                                    });
+                                },
+                                {
+                                    id:'btnEndTurn'+actionName,
+                                    destination:$('customActions'),
+                                },
+                            );
+
+                            break;
                         default: break;
                     }
 
@@ -1009,11 +1032,11 @@ define([
                         }
                         
                         if('token_icon' in args && 'token' in args) {
-                            args.token_icon = this.formatIconToken(args.token);
-                        } else if('token_icon' in args && 'tokens' in args && (args.tokens.length >0 ) ) {
+                            args.token_icon = this.formatIconToken(args.token,'_log');
+                        } else if('token_icon' in args && 'tokens' in args ) {
                             args.token_icon = '';
                             Object.values(args.tokens).forEach(async (token) => {
-                                args.token_icon += this.formatIconToken(token);
+                                args.token_icon += this.formatIconToken(token,'_log');
                             });
                         }
 
@@ -1315,14 +1338,14 @@ define([
             formatIconClan: function(clan_id){
                 return `<span data-type="${clan_id}" class="custom_icon familyIconLarge"></span>`;
             },
-            formatIconToken: function(token){
-                return `<div id="gng_token_${token.id}" data-token_type="${token.type}" class="gng_token custom_icon familyIconLarge"></div>`;
+            formatIconToken: function(token, suffix = ''){
+                return `<div id="gng_token_${token.id}${suffix}" data-token_type="${token.type}" class="gng_token custom_icon familyIconLarge"></div>`;
             },
             formatTooltipIconPortToken: function(){
                 return this.formatIconToken({'id': 'tip', 'type': this.gamedatas.constants.TOKEN_TYPE_CARGO});
             },
             
-            formatResourceCardAbilityText: function (abilityValue) {
+            formatResourceCardAbilityText: function (abilityValue, cardDatas) {
                 let descriptionMap = new Map([
                     ['police_station', this.format_string(_('Never pay more than $${n} to the bank when a Snitch is revealed. The usual rules apply if you are unable to shell out $${n}.'),{n:1 })],
                     ['black_market', this.format_string(_('Receive + $${n} when you Pass your Turn.'),{n:2 })],
@@ -1345,7 +1368,7 @@ define([
                         + "<br/>"
                         + "<br/>"
                         + this.format_string(_('At the end of your turn, you may spend ${n} ${token_icon} to play again. (You cannot replay twice in a row.)' ),{
-                            'n': 3,
+                            'n': cardDatas.tokens_block_size ? cardDatas.tokens_block_size : '',
                             'token_icon': this.formatTooltipIconPortToken() ,
                         })
                         + "<br/>"
@@ -1368,7 +1391,7 @@ define([
                             '*': (t) => '<b><i>' + t + '</i></b>',
                         })
                         , {
-                            'ability': '<span class="resource_ability_value">'+this.formatResourceCardAbilityText(cardDatas.ability)+'</span>'
+                            'ability': '<span class="resource_ability_value">'+this.formatResourceCardAbilityText(cardDatas.ability, cardDatas)+'</span>'
                         }
                     ),
                     'required_skills_label': _('Required Skills :'),
@@ -1634,7 +1657,9 @@ define([
                     this._counters[targetPlace]['tokens'] = new ebg.counter();
                     this._counters[targetPlace]['tokens'].create(`tokens_counter_${targetPlace}`);
                 }
-                this._counters[targetPlace]['tokens'].toValue(destinationDiv.dataset.nb_tokens);
+                this._counters[targetPlace]['tokens'].incValue(1);
+
+                div.dataset.countername = targetPlace;
 
             },
 
@@ -2455,6 +2480,8 @@ define([
                 this.notifqueue.setSynchronous('performedHeistFromDeck', 1000);
                 dojo.subscribe('newToken', this, "notif_newToken");
                 this.notifqueue.setSynchronous('newToken', 2100);
+                dojo.subscribe('removedTokens', this, "notif_removedTokens");
+                this.notifqueue.setSynchronous('removedTokens', 2100);
                 dojo.subscribe('discardHeist', this, "notif_discardHeist");
                 this.notifqueue.setSynchronous('discardHeist', 1000);
                 dojo.subscribe('discardGangster', this, "notif_discardGangster");
@@ -2692,6 +2719,23 @@ define([
                 let tokens = Object.values(notif.args.tokens).forEach(async (token) => {
                     await this.addToken(token);
                 });
+            },
+            notif_removedTokens: async function (notif) {
+                debug("notif_removedTokens",notif);
+                let tokens = Object.values(notif.args.tokens);
+                await Promise.all(
+                    tokens.map(async (token, i) => {
+                        let tokenDiv = document.getElementById("gng_token_"+token.id);
+                        tokenDiv.parentElement.dataset.nb_tokens = parseInt(tokenDiv.parentElement.dataset.nb_tokens) - 1;
+                        this._counters[tokenDiv.dataset.countername]['tokens'].incValue(-1);
+                        let player_id = token.player_id;
+                        let panel = this.bga.playerPanels.getElement(player_id);
+                        await this.wait(300 * i).then(async () => 
+                            await this.animationManager.slideOutAndDestroy(tokenDiv, panel, {'duration': 1200})
+                        );
+                                
+                    })
+                );
             },
 
             notif_endOfTurn: function (notif) {

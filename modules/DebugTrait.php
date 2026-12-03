@@ -202,9 +202,19 @@ trait DebugTrait
 
     $this->notify->all( 'reloadPage', "/!\ : Refresh page to see gangsters...", []);
   }
-  function debug_portWarehouseCargo(){
+  function debug_portWarehouseCargo(int $nb = 1){
     $playerId = $this->getCurrentPlayerId();
-    $this->addPlayerCargoOnPortWarehouse($playerId);
+    if($nb>0){
+      for($k=0; $k<$nb;$k++){
+        $this->addPlayerCargoOnPortWarehouse($playerId);
+      }
+    }
+    else {
+      $resourceCard = $this->getHandResourceCard($playerId);
+      $cardId = $resourceCard['id'];
+      $fromLocation = TOKEN_LOCATION_RESOURCE_CARD.$cardId;
+      $this->removePlayerTokens($playerId, -$nb, $fromLocation);
+    }
   }
   
   function debug_EmptyHand(){
@@ -360,7 +370,11 @@ trait DebugTrait
       $this->addActionToEndTurn($pId,'freeUntapLeader');
 
       $this->addActionToEndTurn($pId,'TEST_ABSENT');
+      
+      $this->addActionToEndTurn($pId,'spendTokensToReplay');
+      
       $this->removeActionFromEndTurn($pId,'TEST_ABSENT');
+      
     }
     
     $endTurnActions = $this->globals->get(GLOBAL_END_TURN_ACTIONS, []);
