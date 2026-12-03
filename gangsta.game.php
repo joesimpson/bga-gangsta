@@ -882,6 +882,9 @@ class Gangsta extends Table {
         if( !isset($resource) ){
             return false;
         }
+        if(! isset($resource['tokens_block_size'])){
+            return false;
+        }
         $fromLocation = TOKEN_LOCATION_RESOURCE_CARD.$resource['id'];
         $nbTokens = $this->countTokensFrom($player_id, $fromLocation);
         $nbTokensToSpend = $resource['tokens_block_size'];
