@@ -360,8 +360,9 @@ $machinestates = array(
         "type" => "activeplayer",
         "possibleactions" => array( 
             "actEndUntapGangsters",
-            "actSkipEndTurn", 
             "actEndTokensToReplay", 
+            "actEndMarkDual", 
+            "actSkipEndTurn", 
         ),
         "transitions" => array( "stay" => 41,"next" => 40, "skip"=>40, ),
     ),

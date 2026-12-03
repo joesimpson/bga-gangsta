@@ -37,7 +37,9 @@ $this->gameConstants = array(
         'triad'  => clienttranslate('Triads'),  
     ),
     'TOKEN_LOCATION_RESOURCE_CARD' => TOKEN_LOCATION_RESOURCE_CARD,
+    'TOKEN_LOCATION_GANGSTER' => TOKEN_LOCATION_GANGSTER,
     'TOKEN_TYPE_CARGO' => TOKEN_TYPE_CARGO,
+    'TOKEN_TYPE_DUAL' => TOKEN_TYPE_DUAL,
 );
 
 $this -> Phase_Names = array(

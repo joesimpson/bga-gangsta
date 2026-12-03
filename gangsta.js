@@ -520,6 +520,9 @@ define([
                     case 'client_untapGangsters':
                         this.enteringClientUntapGangsters(args.args);
                         break;
+                    case 'client_markDualGangsters':
+                        this.enteringClientMarkDualGangsters(args.args);
+                        break;
 
                     case 'dummmy':
                         break;
@@ -752,6 +755,23 @@ define([
                             );
 
                             break;
+                        case 'markGangsterDual':
+                            this.statusBar.addActionButton(this.format_string(_("${token_icon}"), {
+                                'token_icon' : this.formatTooltipIconDualAllegianceToken(),
+                                }
+                            ), () => {
+                                this.setClientState('client_markDualGangsters', {
+                                   descriptionmyturn : this.format_string(_('You must choose ${n} gangsters to mark with ${token_icon}'), { 
+                                        'n': actionDatas['args'].amount,
+                                        'token_icon' : this.formatTooltipIconDualAllegianceToken(),
+                                    } ),
+                                   args : actionDatas['args'],
+                                });
+                            },{
+                                id:'btnEndTurn'+actionName,
+                                destination:$('customActions'),
+                            });
+                            break;
                         default: break;
                     }
 
@@ -784,6 +804,38 @@ define([
                     });
                 //From enteringPlayerMobilize..., useful infos for onClickGangsterForMobilization
                 this.currentMobilize = {free: args.amount, gangsters: [], money: 0};
+                Object.values(gangsters_ids).forEach((gangster_id) => {
+                    let div = $('gangster_' + gangster_id);
+                    div.classList.add('selectable');
+                });
+            },
+
+            enteringClientMarkDualGangsters: function (args) {
+                debug("enteringClientMarkDualGangsters",args);
+                if (!this.isCurrentPlayerActive()) {
+                    return;
+                }
+
+                let gangsters_ids = args.g_ids;
+
+                this.statusBar.addActionButton("Cancel", () => {
+                        this.restoreServerGameState();
+                    },{
+                        id:'btnCancel',
+                        destination:$('customActions'),
+                        color: 'secondary',
+                    });
+                this.statusBar.addActionButton(_("Confirm"), () => {
+                        let selected = document.querySelectorAll('.playertableau .gangster.selectable.selected');
+                        if(selected.length != 1) return;
+
+                        let selectedId = selected[0].id.split("_")[1];
+
+                        this.bgaPerformAction('actEndMarkDual', { 'actionType':args.actionType, 'g_id': selectedId, });
+                    },{
+                        id:'btnEndTurnConfirm',
+                        destination:$('customActions'),
+                    });
                 Object.values(gangsters_ids).forEach((gangster_id) => {
                     let div = $('gangster_' + gangster_id);
                     div.classList.add('selectable');
@@ -1344,6 +1396,9 @@ define([
             formatTooltipIconPortToken: function(){
                 return this.formatIconToken({'id': 'tip', 'type': this.gamedatas.constants.TOKEN_TYPE_CARGO});
             },
+            formatTooltipIconDualAllegianceToken: function(){
+                return this.formatIconToken({'id': 'tip', 'type': this.gamedatas.constants.TOKEN_TYPE_DUAL});
+            },
             
             formatResourceCardAbilityText: function (abilityValue, cardDatas) {
                 let descriptionMap = new Map([
@@ -1374,6 +1429,19 @@ define([
                         + "<br/>"
                         + this.format_string(_("At the end of the game, unused ${token_icon} tokens don't give anything." ),{
                             'token_icon': this.formatTooltipIconPortToken() ,
+                        })
+                    ],
+                    ['dual_allegiance', 
+                        this.format_string(_('Immediately choose an opponent gangster (not the Boss) and place a ${token_icon} token on the gangster card.'),{
+                            'token_icon': this.formatTooltipIconDualAllegianceToken() ,
+                        }) 
+                        + "<br/>"
+                        + this.format_string(_('Until the end of the game, each time your opponent player wants to engage this ${token_icon} gangster to perform a heist, they must give you $${n}.' ),{
+                            'n' : 1,
+                            'token_icon': this.formatTooltipIconDualAllegianceToken() ,
+                        })
+                        + "<br/>"
+                        + this.format_string(_('If they cannot pay (even with the Bank vault), the gangster cannot be engaged.' ),{
                         })
                     ],
                 ]);
@@ -1617,12 +1685,21 @@ define([
                 let targetPlace = null;
                 let fromPlace = null;
                 let player_id = token.player_id;
+                let title = '';
                 switch(parseInt(token.type)){
                     case this.gamedatas.constants.TOKEN_TYPE_CARGO:
                         if (token.location.startsWith(this.gamedatas.constants.TOKEN_LOCATION_RESOURCE_CARD)) {
                             let cardId = token.location.split('-')[1];
                             targetPlace = `resource_card_${cardId}`;
                             fromPlace = this.bga.playerPanels.getElement(player_id);
+                        }
+                        break;
+                    case this.gamedatas.constants.TOKEN_TYPE_DUAL:
+                        if (token.location.startsWith(this.gamedatas.constants.TOKEN_LOCATION_GANGSTER)) {
+                            let cardId = token.location.split('-')[1];
+                            targetPlace = `card_wrap_${cardId}`;
+                            fromPlace = this.bga.playerPanels.getElement(player_id);
+                            title = _('Dual allegiance');
                         }
                         break;
                 }
@@ -1634,7 +1711,8 @@ define([
                     debug('addToken : Unknown anim source', fromPlace);
                     return;
                 }
-                let tpl = `<div id="gng_token_${token.id}" data-token_type="${token.type}" class="gng_token"></div>`;
+                let titleText = (title == '' ) ? '' : `title="${title}"`;
+                let tpl = `<div id="gng_token_${token.id}" data-token_type="${token.type}" class="gng_token" ${titleText}></div>`;
                 dojo.place(tpl, targetPlace);
                 
                 let destinationDiv = document.getElementById(targetPlace);
@@ -2126,6 +2204,11 @@ define([
                     //console.log(this.neededHeistSkills.needed);
                     return;
                 }
+                if (this.bga.states.currentStateName == "client_markDualGangsters") {
+                    //Reuse the same UI as Kill, but see enteringClientMarkDualGangsters for confirm action
+                    this.onClickGangsterForKill(evt);
+                    return;
+                }
                 if (this.checkAction("untapGangsters", true) || this.checkAction("actEndUntapGangsters", true)) {
                     this.onClickGangsterForMobilization(evt);
                     return;
@@ -2258,7 +2341,7 @@ define([
             },
 
             onClickGangsterForKill: function (evt) {
-                //console.log("onClickGangsterForKill");
+                debug("onClickGangsterForKill",evt);
                 if (!this.isCurrentPlayerActive()) {
                     return;
                 }

@@ -49,8 +49,10 @@ const GLOBAL_END_SCORING = 'end_scoring';
 const RESOURCE_CARDS_PER_PLAYER = 2;
 
 const TOKEN_LOCATION_RESOURCE_CARD = 'rcard-';//to be followed by card id
+const TOKEN_LOCATION_GANGSTER      = 'gangster-';//to be followed by card id
 
 const TOKEN_TYPE_CARGO = 1;
+const TOKEN_TYPE_DUAL = 2;
 
 
 class Gangsta extends Table {
@@ -659,6 +661,8 @@ class Gangsta extends Table {
             }
             $this->updatePlayerVault($player_id);
 
+            $this->addActionToEndTurnWhenAbility($player_id,'markGangsterDual','dual_allegiance');
+
             $this->trace("checkResourceCardActivation($player_id) - ACTIVATION because enough skills in ".json_encode($availableSkills)." for resource card type ".$resourceCard['type'] );
         }
         else {
@@ -819,6 +823,30 @@ class Gangsta extends Table {
         return null;
     }
     
+    
+    function addPlayerTokenOnGangster(int $player_id, int $tokenType, int $gangster_id, ) : null| array {
+        $gangster = $this->getFullCardInfo($gangster_id);
+        $owner_id = $gangster['location_arg'];
+
+        $tokenLocation = TOKEN_LOCATION_GANGSTER. $gangster_id;
+        self::DbQuery("INSERT INTO `token` (token_location, token_type, token_player_id) VALUES ( '$tokenLocation', $tokenType, $player_id )");
+
+        $tokenId = Table::DbGetLastId();
+        $token = $this->getFullTokenInfo($tokenId);
+
+        $this->notify->all('newToken', clienttranslate('${player_name} places ${n} ${token_icon} token(s) on ${player_name2} gangster'), [
+            'preserve' => ['tokens',],
+            'player_id' => $player_id,
+            'player_id2' => $owner_id,
+            'player_name' => $this->getPlayerNameById($player_id),
+            'player_name2' => $this->getPlayerNameById($owner_id),
+            'n' => 1,
+            'token_icon' => '',
+            'tokens' => [ $token ],
+        ]);
+        return $token;
+    }
+
     function removePlayerTokens(int $player_id, int $nbTokens, string $fromLocation) {
         $tokens = $this->getTokensFrom($player_id, $fromLocation);
         $removedTokens = [];
@@ -955,6 +983,28 @@ class Gangsta extends Table {
             $skills[$i] = $this->getCompetenceCount($player_id, $i, false);
         }
         return $skills;
+    }
+    
+
+    /**
+     * @return array of (no BOSS) gangsters in opponents HAND or Hospital or other targetable locations
+     */
+    function getGangstersForDualAllegiance(int $player_id) : array {
+        $result = [];
+        $filterOpponentsNotBoss = function (array $gangster) use ( $player_id ) {
+            return ($gangster['location_arg'] != $player_id) 
+                && ($gangster['type_arg'] == 0) //NOT BOSS
+            ;
+        };
+        $targets = array_filter($this->getFullCardsInLocation('hand'), $filterOpponentsNotBoss);
+        foreach ($targets as $cardid => $gCard) {
+            $result[$cardid] = $gCard;
+        }
+        $targets = array_filter($this->getFullCardsInLocation('wounded'), $filterOpponentsNotBoss);
+        foreach ($targets as $cardid => $gCard) {
+            $result[$cardid] = $gCard;
+        }
+        return $result;
     }
 
     /**
@@ -1598,6 +1648,33 @@ class Gangsta extends Table {
         
         //SAVE info that we want to replay after the turn
         $this->prepareRewardPlayAgain($player_id);
+
+        $this->removeActionFromEndTurn($player_id,$actionType);
+        $this->gamestate->nextState('stay');
+    }
+    
+    function actEndMarkDual(
+        #[StringParam()] string $actionType,
+        #[IntParam(name:'g_id')] int $gangster_id,
+    ) {
+        self::checkAction('actEndMarkDual');
+        $player_id = $this->getCurrentPlayerId();
+        $this->trace("actEndMarkDual($actionType, $gangster_id) $player_id, ");
+        
+        $args = $this->argEndTurnActions();
+        if(!array_key_exists($actionType, $args['pactions'])) {
+            throw new \Bga\GameFramework\VisibleSystemException("Wrong action type $actionType");
+        }
+        $argsForAction = $args['pactions'][$actionType]['args'];
+        if(!isset($argsForAction) || !isset($argsForAction['amount'])) {
+            throw new \Bga\GameFramework\VisibleSystemException("You cannot mark for dual");
+        }
+        $possibleTargets = $argsForAction['g_ids'];
+        if(! in_array( $gangster_id,$possibleTargets)) {
+            throw new \Bga\GameFramework\VisibleSystemException("You cannot mark this gangster for dual");
+        }
+
+        $this->addPlayerTokenOnGangster($player_id, TOKEN_TYPE_DUAL, $gangster_id,);
 
         $this->removeActionFromEndTurn($player_id,$actionType);
         $this->gamestate->nextState('stay');
@@ -2735,6 +2812,17 @@ class Gangsta extends Table {
                                 'token_type' => $token_type,
                                 'actionType' => $action,
                                 'from' => $fromLocation,
+                            ]
+                        ];
+                    }
+                    break;
+                case 'markGangsterDual': 
+                    $opponentsNoBoss = $this->getGangstersForDualAllegiance($player_id);
+                    if(count($opponentsNoBoss) > 0) {
+                        $args['pactions'][$action] = ['args' => [
+                                'g_ids'=> array_keys($opponentsNoBoss),
+                                'amount' => 1,
+                                'actionType' => $action,
                             ]
                         ];
                     }

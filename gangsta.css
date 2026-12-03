@@ -411,6 +411,24 @@ div.tableWindow table {
     border-radius: 0.3em;
 }
 
+.gng_token[data-token_type="2"] {/*TOKEN_TYPE_DUAL */
+    background-image: url('img/sprite_rewards.png');
+    background-position: -503px -259px;
+    background-size: 
+            810.8%  /** w 600px / 74px */   
+            356.4%  /** h 360px / 101px */   
+            ; 
+    /** image ratio : 0.3 */
+    width: calc( 0.3 * 74px );
+    height: calc( 0.3 * 101px );
+    background-position-x: calc(0.3 * (-503px));
+    background-position-y: calc(0.3 * (-259px));
+}
+
+.card_counter{
+    display: none;
+}
+
 .resource_counter{
     color: white;
     position: absolute;
@@ -430,6 +448,14 @@ div.tableWindow table {
     position: absolute;
     top: 25%;
     left: 70%;
+}
+
+.card_wrap .gng_token
+{
+    z-index: 2;
+    position: absolute;
+    top: -5%;
+    left: 40%;
 }
 
 .playertableau{
