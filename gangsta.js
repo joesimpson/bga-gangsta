@@ -346,12 +346,13 @@ define([
                     }
                 });
                 
-                Object.values(this.gamedatas.tokens).forEach((token) => {
-                    this.addToken(token, false);
-                });
-                
                 Object.values(this.gamedatas.wounded).forEach((card) => {
                     this.addGangsterInPlayerHospital(card.location_arg,card);
+                });
+
+                //Tokens after hospital, because tokens may be on wounded ...
+                Object.values(this.gamedatas.tokens).forEach((token) => {
+                    this.addToken(token, false);
                 });
 
                 if (!this.isSpectator) {
@@ -826,7 +827,8 @@ define([
                         color: 'secondary',
                     });
                 this.statusBar.addActionButton(_("Confirm"), () => {
-                        let selected = document.querySelectorAll('.playertableau .gangster.selectable.selected');
+                        let selected = document.querySelectorAll('.playertableau .gangster.selectable.selected, .dead_gangsters .gangster.selectable.selected');
+                        debug("confirmClientMarkDualGangsters", selected);
                         if(selected.length != 1) return;
 
                         let selectedId = selected[0].id.split("_")[1];
@@ -1706,6 +1708,9 @@ define([
                 if(!targetPlace) {
                     debug('addToken : Unknown target', targetPlace);
                     return;
+                }
+                else {
+                    debug('addToken : target to place it ', targetPlace);
                 }
                 if(!fromPlace) {
                     debug('addToken : Unknown anim source', fromPlace);
@@ -3040,6 +3045,10 @@ define([
 
                 this.looseScoreFromGangster(player_id,notif.args.score_loss);
                 this.addGangsterInPlayerHospital(player_id,gangster);
+
+                let tokens = Object.values(notif.args.tokens).forEach(async (token) => {
+                    await this.addToken(token,false);
+                });
             },
 
             notif_diversion(notif) {

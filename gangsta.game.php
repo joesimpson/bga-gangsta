@@ -961,6 +961,11 @@ class Gangsta extends Table {
         $result = self::getUniqueValueFromDB("SELECT count(token_id) from token where token_player_id = $player_id AND token_location ='$location' ");
         return $result;
     }
+    function getTokensOnGangster(int $gangster_id) : array { 
+        $location = TOKEN_LOCATION_GANGSTER.$gangster_id;
+        $list = self::getCollectionFromDB("SELECT  token_id id, token_type 'type', token_location location,  token_state state, token_player_id player_id from token where token_location ='$location' ");
+        return $list;
+    }
     /**
      * @return int|null token_player_id
      */
@@ -1427,11 +1432,13 @@ class Gangsta extends Table {
         $gangster_id = $gangster['id'];
         self::dbQuery("UPDATE card SET card_location='wounded', card_state = 0, card_order = 0 WHERE card_id='$gangster_id'");
 
+        $tokens = $this->getTokensOnGangster($gangster_id);
         $this->notify->all('movedToHospital', clienttranslate('${player_name} places a gangster in the hospital'), [
             'player_id' => $player_id,
             'player_name' => $this->getPlayerNameById($player_id),
             'gangster' => $gangster,
             'resource_id' => $resource['id'],
+            'tokens' => $tokens,
         ]);
 
         return true;
@@ -2904,14 +2911,15 @@ class Gangsta extends Table {
                     break;
                 case 'markGangsterDual': 
                     $opponentsNoBoss = $this->getGangstersForDualAllegiance($player_id);
-                    if(count($opponentsNoBoss) > 0) {
+                    //maybe we don't want autoskip here in order to let player see what is NOT happening
+                    //if(count($opponentsNoBoss) > 0) {
                         $args['pactions'][$action] = ['args' => [
                                 'g_ids'=> array_keys($opponentsNoBoss),
                                 'amount' => 1,
                                 'actionType' => $action,
                             ]
                         ];
-                    }
+                    //}
                     break;
                 default: 
                     $args['pactions'][$action] = true;

@@ -37,6 +37,7 @@ trait DebugTrait
     self::setGameStateValue( 'cards_artwork', $options[104]);
 
     self::DbQuery("DELETE FROM `player`");
+    self::DbQuery("DELETE FROM `token`");
 
     self::DbQuery("DELETE FROM `gamelog` where gamelog_packet_id > 1");
 
