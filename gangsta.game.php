@@ -21,6 +21,7 @@ use Bga\GameFramework\Actions\Types\IntArrayParam;
 use Bga\GameFramework\Actions\Types\IntParam;
 use Bga\GameFramework\Actions\Types\StringParam;
 use Bga\GameFramework\Components\Counters\CounterVisibility;
+use Bga\GameFramework\NotificationMessage;
 use Bga\GameFramework\Table;
 
 require_once (dirname(__FILE__) . '/modules/DebugTrait.php');
@@ -54,6 +55,7 @@ const TOKEN_LOCATION_GANGSTER      = 'gangster-';//to be followed by card id
 const TOKEN_TYPE_CARGO = 1;
 const TOKEN_TYPE_DUAL = 2;
 
+const DUAL_ALLEGIANCE_COST = 1;
 
 class Gangsta extends Table {
     use Bga\Games\gansgta\DebugTrait;
@@ -791,6 +793,68 @@ class Gangsta extends Table {
         ]);
         $this->bga->playerStats->inc('moneyGained', $amount, $player_id);
     }
+    
+    /**
+     *  Player 2 gives $amount money to player 1 (Take from Vault if needed)
+     * 
+     *  @param int $player_id1 
+     *  @param int $player_id2 
+     *  @param int $amount 
+     *  @param string $reason
+     */
+    function giveMoney(int $player_id1, int $player_id2, int $amount, string $reason ='')  {
+        $this->trace("giveMoney($player_id1, $player_id2, $amount,$reason) ");
+    
+        $this->bga->playerStats->inc('moneyGained', $amount, $player_id1);
+
+        self::DbQuery("UPDATE player SET player_money=player_money+$amount WHERE player_id='$player_id1'");
+        
+        $target_money = self::getUniqueValueFromDB("SELECT player_money FROM player WHERE player_id='$player_id2'");
+        /*
+        V 0.1 : Wrong : vault money IS ALREADY counted in player_money
+        $target_vault_money = $this->getPlayerVaultMoney($player_id2);
+        if($target_money + $target_vault_money < $amount){
+            throw new \Bga\GameFramework\UserException(new NotificationMessage(clienttranslate('${reason}: You do not have $${n} to give to ${player_name}'), [
+                'n' => $amount,
+                'reason' => $reason,
+                'player_name' => self::getPlayerNameById($player_id1),
+            ]));
+        }
+        else if($target_money >= $amount){
+            self::DbQuery("UPDATE player SET player_money=player_money-$amount WHERE player_id='$player_id2'");
+        }
+        else {
+            //take from money, then from vault
+            self::DbQuery("UPDATE player SET player_money=0 WHERE player_id='$player_id2'");
+            $this->updatePlayerVault($player_id2, $target_money - $amount);
+        }
+        */
+
+        //V0.2
+        if($target_money < $amount){
+            throw new \Bga\GameFramework\UserException(new NotificationMessage(clienttranslate('${reason}: You do not have $${n} to give to ${player_name}'), [
+                'n' => $amount,
+                'reason' => $reason,
+                'player_name' => self::getPlayerNameById($player_id1),
+            ]));
+        }
+        self::DbQuery("UPDATE player SET player_money=player_money-$amount WHERE player_id='$player_id2'");
+        $this->updatePlayerVault($player_id1);//not needed in current Use cases because the Bank does not receive from others
+        $this->updatePlayerVault($player_id2);
+
+        $new_amount_player = self::getUniqueValueFromDB("SELECT player_money FROM player WHERE player_id='$player_id1'");
+        $new_amount_target = self::getUniqueValueFromDB("SELECT player_money FROM player WHERE player_id='$player_id2'");
+
+        $this->notify->all('stealMoney', clienttranslate('${player_name} steals ${amount} from ${player_name2}'), [
+            'player_id' => $player_id1,
+            'target_id' => $player_id2,
+            'player_name' => self::getPlayerNameById($player_id1),
+            'player_name2' => self::getPlayerNameById($player_id2),
+            'amount' => $amount,
+            'new_amount_player' => $new_amount_player,
+            'new_amount_target' => $new_amount_target,
+        ]);
+    }
 
     function addPlayerTokenOnResource(int $player_id, array $resourceCard, int $tokenType, ) : null| array {
         $tokenLocation = TOKEN_LOCATION_RESOURCE_CARD. $resourceCard['id'];
@@ -896,6 +960,15 @@ class Gangsta extends Table {
     function countTokensFrom(int $player_id, string $location) : int { 
         $result = self::getUniqueValueFromDB("SELECT count(token_id) from token where token_player_id = $player_id AND token_location ='$location' ");
         return $result;
+    }
+    /**
+     * @return int|null token_player_id
+     */
+    function getDualTokenOnGangster(int $gangster_id) : int | null { 
+        $type = TOKEN_TYPE_DUAL;
+        $location = TOKEN_LOCATION_GANGSTER.$gangster_id;
+        $token_player_id = self::getUniqueValueFromDB("SELECT token_player_id from token where token_type = $type AND token_location ='$location' ");
+        return $token_player_id;
     }
     
     /**
@@ -2130,6 +2203,19 @@ class Gangsta extends Table {
                 'n' => $payCost,
             ]);
         }
+        //Check selected gangsters's costs
+        foreach ($gangster_ids as $gid) {
+            $dualAllegiancePlayer = $this->getDualTokenOnGangster($gid);
+            if(isset($dualAllegiancePlayer)){
+                $gangster = $this->getFullCardInfo($gid);
+                $owner_id = $gangster['location_arg'];
+                if($owner_id == $player_id){
+                    //When owner send gangster to Heist, they pay the dual allegiance
+                    $this->giveMoney($dualAllegiancePlayer, $player_id, DUAL_ALLEGIANCE_COST, clienttranslate(_('Dual allegiance')));
+                }
+            }
+        }
+
         //Add Reward
         $workdone = self::applyRewards($player_id, $heistType, $heist_id, $gangster_ids,$fromDeck);
 
