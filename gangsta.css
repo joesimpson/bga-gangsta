@@ -447,20 +447,18 @@ html[data-theme="dark"] .card_tooltip {
     visibility: hidden;
 }
 
-.resource_card .gng_token
-{
-    z-index: 2;
-    position: absolute;
-    top: 25%;
-    left: 70%;
-}
-
 .card_wrap .gng_token
 {
+    /** default for tokens like TOKEN_TYPE_DUAL */ 
     z-index: 2;
     position: absolute;
     top: -5%;
     left: 40%;
+}
+.resource_card .gng_token[data-token_type="1"] /*TOKEN_TYPE_CARGO */
+{
+    top: 25%;
+    left: 70%;
 }
 
 .playertableau{
