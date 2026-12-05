@@ -361,6 +361,11 @@ div.tableWindow table {
     align-items: center;
     color: black;
 }
+html[data-theme="dark"] .resource_card_tooltip,
+html[data-theme="dark"] .card_tooltip {
+  color: white;
+  background-color: #3c4054; /* var(--game-bga-player-panel-background); */
+}
 .resource_card_tooltip hr{
     width: 100%;
 }
@@ -894,8 +899,11 @@ body[data-resources_variant="2"] .chapters_separator {
 	cursor: inherit;
 }
 
-.player-board {
+html[data-theme="light"] .player-board {
+    /* keep old custom color only in light mode */
     background-color: #c7bab0;
+}
+.player-board {
     padding-top: 10px;
     padding-bottom: 10px;
 }
@@ -940,12 +948,14 @@ body[data-resources_variant="2"] .chapters_separator {
 
 #skillcounter {
     padding: 0 5px;
-    background-color: rgba(255,255,255, 0.6);
     margin-bottom: 15px;
     border-radius: 6px;
     display: flex;
     align-items: center;
     justify-content: center;
+}
+html[data-theme="light"] #skillcounter {
+    background-color: rgba(255,255,255, 0.6);
 }
 /* .gangster.extra_skill {
     border-bottom-left-radius: 0 !important;
@@ -1100,6 +1110,9 @@ body[data-resources_variant="2"] .chapters_separator {
     position: relative;
     top: 0;
     margin-left: 5px;
+}
+html[data-theme="dark"] .playerboard_vault {
+  color: white;
 }
 .player_points {
     font-size: 14px;
@@ -1402,6 +1415,10 @@ body[data-resources_variant="1"] .player_points_resources_separator {
     box-shadow: 0px 5px 9px 0px rgba(0,0,0,0.35);
     border-radius: 5px;
 }
+html[data-theme="dark"] #game-help {
+  background-color: unset;
+  color: white;
+}
 #game-help table {
     width: 100%;
     border: none;
@@ -1520,6 +1537,10 @@ body[data-resources_variant="1"] .player_points_resources_separator {
     background-color: #eeeae7;
     color: black;
 }
+html[data-theme="dark"] .gng_resourcesHelp {
+  background-color: unset;
+  color: white;
+}
 .gng_resourcesHelp .gng_resourcesHelp_title{
     font-size: 130%;
     margin-left: 50px;
@@ -1569,6 +1590,9 @@ body[data-resources_variant="1"] .player_points_resources_separator {
   overflow: hidden;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
 }
+html[data-theme="dark"] #end_score_recap table {
+  color: white;
+}
 #end_score_recap table th {
   height: 20px;
   min-width: 20px;
@@ -1583,6 +1607,10 @@ body[data-resources_variant="1"] .player_points_resources_separator {
 }
 #end_score_recap table thead {
   background-color: #f3e5a9;
+}
+html[data-theme="dark"] #end_score_recap table,
+html[data-theme="dark"] #end_score_recap table thead {
+  background-color: #3c4054; /* var(--game-bga-player-panel-background); */
 }
 #end_score_recap table thead th {
   padding: 0 5px;
@@ -1601,6 +1629,9 @@ body[data-resources_variant="1"] .player_points_resources_separator {
   color: black;
   background-color:  rgb(243,156,18);
   font-weight: bold;
+}
+html[data-theme="dark"] #end_score_recap table .final_score {
+  background-color: #996300; 
 }
 .row_recap_heists td{
     /*
