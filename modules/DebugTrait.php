@@ -41,6 +41,8 @@ trait DebugTrait
 
     self::DbQuery("DELETE FROM `gamelog` where gamelog_packet_id > 1");
 
+    $this->globals->delete(GLOBAL_END_SCORING);
+
     $this->setupNewGame($players,$options);
 
     $players = self::loadPlayersBasicInfos(); 
