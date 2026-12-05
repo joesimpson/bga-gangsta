@@ -68,7 +68,7 @@
                             </div>\
                          </div>';
    var jstpl_gangster = '<div class="card_wrap card_sized" id="card_wrap_${id}">\
-                             <div class="gangster card_sized ${boss} ${extra}" id="gangster_${id}" style="background-position: -${backx}% -${backy}%"></div>\
+                             <div class="gangster card_sized ${boss} ${extra}" id="gangster_${id}" data-id="${id}" style="background-position: -${backx}% -${backy}%"></div>\
                              <span class="card_counter" id="tokens_counter_card_wrap_${id}">\
                          </div>';
 

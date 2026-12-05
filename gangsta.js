@@ -487,6 +487,7 @@ define([
             //
             onEnteringState: function (stateName, args) {
                 debug( 'Entering state: ',stateName, args );
+                this.currentGameStateArgs = args.args;
 
                 switch (stateName) {
                     case 'resourcesSelection':
@@ -523,6 +524,9 @@ define([
                         break;
                     case 'client_markDualGangsters':
                         this.enteringClientMarkDualGangsters(args.args);
+                        break;
+                    case 'client_teachAnySkill':
+                        this.enteringClientTeachAnySkill(args.args);
                         break;
 
                     case 'dummmy':
@@ -773,6 +777,20 @@ define([
                                 destination:$('customActions'),
                             });
                             break;
+                        case 'freeSkill':
+                            this.statusBar.addActionButton(this.format_string( _("Learning"), {
+                                }
+                            ), () => {
+                                this.setClientState('client_teachAnySkill', {
+                                   descriptionmyturn : this.format_string(_('You may teach a skill to a gangster'), { 
+                                    } ),
+                                   args : actionDatas['args'],
+                                });
+                            },{
+                                id:'btnEndTurn'+actionName,
+                                destination:$('customActions'),
+                            });
+                            break;
                         default: break;
                     }
 
@@ -841,6 +859,32 @@ define([
                 Object.values(gangsters_ids).forEach((gangster_id) => {
                     let div = $('gangster_' + gangster_id);
                     div.classList.add('selectable');
+                });
+            },
+
+            
+            enteringClientTeachAnySkill: function (args) {
+                debug("enteringClientTeachAnySkill",args);
+                if (!this.isCurrentPlayerActive()) {
+                    return;
+                }
+
+                let gangsters_ids_per_skill = args.g_ids;
+
+                this.statusBar.addActionButton("Cancel", () => {
+                        this.restoreServerGameState();
+                    },{
+                        id:'btnCancel',
+                        destination:$('customActions'),
+                        color: 'secondary',
+                    });
+                //For dynamic buttons see onClickGangsterForTeachAnySkill
+                Object.entries(gangsters_ids_per_skill).forEach(([skill, datas]) => {
+                    let gangsters_ids = datas.g_ids;
+                    Object.values(gangsters_ids).forEach((gangster_id) => {
+                        let div = $('gangster_' + gangster_id);
+                        div.classList.add('selectable');
+                    });
                 });
             },
 
@@ -1445,6 +1489,18 @@ define([
                         + "<br/>"
                         + this.format_string(_('If they cannot pay (even with the Bank vault), the gangster cannot be engaged.' ),{
                         })
+                    ],
+                    ['training_camp', 
+                        this.format_string(_('Immediately choose a gangster to learn a new skill of your choice.'),{
+                        }) 
+                        + "<br/>"
+                        + this.format_string(_("You can't have the Leader skill twice." ),{
+                        })
+                        + "<br/>"
+                        + "<span>"
+                        + this.format_string(_("A gangster can only learn one additional skill"),{
+                        })
+                        + "</span>"
                     ],
                 ]);
                 let description = descriptionMap.get(abilityValue);
@@ -2214,6 +2270,12 @@ define([
                     this.onClickGangsterForKill(evt);
                     return;
                 }
+                
+                if (this.bga.states.currentStateName == "client_teachAnySkill") {
+                    //Reuse the same UI as Teach, but see enteringClientTeachAnySkill for confirm action
+                    this.onClickGangsterForTeachAnySkill(evt);
+                    return;
+                }
                 if (this.checkAction("untapGangsters", true) || this.checkAction("actEndUntapGangsters", true)) {
                     this.onClickGangsterForMobilization(evt);
                     return;
@@ -2325,6 +2387,65 @@ define([
                 }
                 dojo.query('.playertableau .gangster.selected').removeClass('selected');
                 dojo.toggleClass(evt.currentTarget.id, 'selected');
+            },
+            
+            onClickGangsterForTeachAnySkill: function (evt) {
+                debug("onClickGangsterForTeachAnySkill");
+                if (!this.isCurrentPlayerActive()) {
+                    return;
+                }
+                
+                let selectedGangster = evt.currentTarget;
+                let selectedGangsterId = parseInt(selectedGangster.dataset.id);
+
+                if(! selectedGangster.classList.contains( 'selectable')){
+                   return;
+                }
+
+                let previousSelected = false;
+                if(selectedGangster.classList.contains( 'selected')){
+                    selectedGangster.classList.remove( 'selected');
+                    previousSelected = true;
+                }
+
+                //Clear previous gangsters selection
+                dojo.query('.playertableau .gangster.selected').removeClass('selected');
+
+                //clean previous displayed buttons
+                [...document.getElementsByClassName('gng_confTeachAny_button')].forEach((node) => {
+                        node.remove();
+                    });
+
+                if(previousSelected) return;
+                 selectedGangster.classList.add( 'selected');
+
+                let args = this.currentGameStateArgs;
+                if(!args){
+                    return;
+                }
+
+                //Display possible buttons for this gangster
+                let gangsters_ids_per_skill = args.g_ids;
+                Object.entries(gangsters_ids_per_skill).forEach(([skill, datas]) => {
+                    let iconSkill = this.formatIconSkill(skill);
+                    let gangsters_ids = datas.g_ids;
+                    if(gangsters_ids.includes(selectedGangsterId)){
+                        //"<span>"+_('Confirm')+"</span>"+iconSkill
+                        this.statusBar.addActionButton( iconSkill,
+                          () => {
+                            this.bgaPerformAction('actEndTeach', {
+                                 'actionType':args.actionType, 
+                                 'g_id': selectedGangsterId, 
+                                 'skill': skill,
+                            });
+                          },
+                          {
+                            'id':'gng_confTeachAny_button_'+skill,
+                            'classes': 'gng_confTeachAny_button',
+                            'destination':$('customActions'),
+                        }); 
+                    }
+                });
             },
 
             onClickGangsterForTap: function (evt) {

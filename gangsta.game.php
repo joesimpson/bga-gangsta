@@ -664,6 +664,7 @@ class Gangsta extends Table {
             $this->updatePlayerVault($player_id);
 
             $this->addActionToEndTurnWhenAbility($player_id,'markGangsterDual','dual_allegiance');
+            $this->addActionToEndTurnWhenAbility($player_id,'freeSkill','training_camp');
 
             $this->trace("checkResourceCardActivation($player_id) - ACTIVATION because enough skills in ".json_encode($availableSkills)." for resource card type ".$resourceCard['type'] );
         }
@@ -1063,6 +1064,53 @@ class Gangsta extends Table {
         return $skills;
     }
     
+    /**
+     *  Rule 1 : only 1 additional skill per gangster.
+     *  Rule 2 : only 1 Leader skill per gangster.
+     *  this is not HEIST RELATED.
+     * 
+     *  @param int $player_id
+     *  @param int $skillId
+     *  @return array of gangsters ids from player $player_id who can learn the skill $skillId.
+     *  
+     */
+    function getGangstersToLearnSkill(int $player_id, int $skillId) : array  {
+        $allgangsters = $this->getCardsForPlayer($player_id);
+        $gangstersWithoutSkill = array_filter($allgangsters, function ($item) {
+            return ($item['skill'] == 0);
+        });
+
+        if ($skillId == $this->skill_typeid['leader']) {
+            $possibleGangsters = array_filter($gangstersWithoutSkill, function ($item) {
+                //filter gangsters with no Leader 
+                return $this->gangster_type[$item['type']]['stats'][1] == 0;
+            });
+        }
+        else {
+            $possibleGangsters = $gangstersWithoutSkill;
+        }
+        $gangstersIds = array_keys(array_map(function ($gangster)  {
+                return ($gangster['id']);
+            }, $possibleGangsters));
+        return $gangstersIds;
+    }
+
+    
+    /**
+     *  @param int $player_id
+     *  @return array of [skill_id => array of gangsters ids] 
+     *  
+     */
+    function getGangstersToTeach(int $player_id,) : array  {
+        $result = [];
+        foreach ($this->skill_typeid as $sname => $skillId) {
+            $result[$skillId] = [
+                'name' => $sname, 
+                'g_ids' => $this->getGangstersToLearnSkill($player_id, $skillId),
+            ];
+        }
+        return $result;
+    }
 
     /**
      * @return array of (no BOSS) gangsters in opponents HAND or Hospital or other targetable locations
@@ -2915,6 +2963,17 @@ class Gangsta extends Table {
                     //if(count($opponentsNoBoss) > 0) {
                         $args['pactions'][$action] = ['args' => [
                                 'g_ids'=> array_keys($opponentsNoBoss),
+                                'amount' => 1,
+                                'actionType' => $action,
+                            ]
+                        ];
+                    //}
+                    break;
+                case 'freeSkill': 
+                    $gangstersToTeach = $this->getGangstersToTeach($player_id);
+                    //if(count($gangstersToTeach) > 0) {
+                        $args['pactions'][$action] = ['args' => [
+                                'g_ids'=> $gangstersToTeach,
                                 'amount' => 1,
                                 'actionType' => $action,
                             ]
