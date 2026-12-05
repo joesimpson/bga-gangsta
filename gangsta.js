@@ -1924,7 +1924,7 @@ define([
                                 <th>${_('Influence: most Gangsters')}${teamIcon}</th>
                                 ${playersMostGangsters}
                             </tr>
-                            ${clansInfluence}}
+                            ${clansInfluence}
                             <tr>
                                 <th>${_('Influence: most money')}${moneyIcon}</th>
                                 ${playersMostMoney}
