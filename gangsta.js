@@ -2433,6 +2433,7 @@ define([
                         //"<span>"+_('Confirm')+"</span>"+iconSkill
                         this.statusBar.addActionButton( iconSkill,
                           () => {
+                            debug("click teach icon => actEndTeach");
                             this.bgaPerformAction('actEndTeach', {
                                  'actionType':args.actionType, 
                                  'g_id': selectedGangsterId, 

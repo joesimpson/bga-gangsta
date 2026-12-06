@@ -362,6 +362,7 @@ $machinestates = array(
             "actEndUntapGangsters",
             "actEndTokensToReplay", 
             "actEndMarkDual", 
+            "actEndTeach",
             "actSkipEndTurn", 
         ),
         "transitions" => array( "stay" => 41,"next" => 40, "skip"=>40, ),

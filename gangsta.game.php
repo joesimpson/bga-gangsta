@@ -1402,6 +1402,24 @@ class Gangsta extends Table {
 
         return true;
     }
+    
+    /**
+     * Teach a new skill $skill_id to gangster $gangster_id
+     */
+    function teachSkill(int $player_id, int $gangster_id, int $skill_id) {
+        self::dbQuery("UPDATE card SET card_skills=$skill_id where card_id = $gangster_id");
+
+        $this->notify->all('teach',
+                               clienttranslate('${player_name} teaches ${skill_name} to one of their gangster'), [
+                                   'i18n' => ['skill_name'],
+                                    'preserve' => ['skill'],
+                                   'player_id' => $player_id,
+                                    'player_name' => $this->getPlayerNameById($player_id),
+                                   'skill' => $skill_id,
+                                   'skill_name' => $this->skill_name[$skill_id],
+                                   'gangster' => $gangster_id,
+                               ]);
+    }
         
     /**
      * Remove a specific action from endTurnActions phase 
@@ -1807,6 +1825,40 @@ class Gangsta extends Table {
         $this->removeActionFromEndTurn($player_id,$actionType);
         $this->gamestate->nextState('stay');
     }
+    
+    function actEndTeach(
+        #[StringParam()] string $actionType,
+        #[IntParam(name:'g_id')] int $gangster_id,
+        #[IntParam(name:'skill')] int $skill_id,
+    ) {
+        self::checkAction('actEndTeach');
+        $player_id = $this->getCurrentPlayerId();
+        $this->trace("actEndTeach($actionType, $gangster_id, $skill_id) $player_id, ");
+        
+        $args = $this->argEndTurnActions();
+        if(!array_key_exists($actionType, $args['pactions'])) {
+            throw new \Bga\GameFramework\VisibleSystemException("Wrong action type $actionType");
+        }
+        $argsForAction = $args['pactions'][$actionType]['args'];
+        if(!isset($argsForAction)) {
+            throw new \Bga\GameFramework\VisibleSystemException("You cannot teach a skill now");
+        }
+        $possibleSkillsDatas = $argsForAction['g_ids'];
+        $possibleSkills = array_keys($possibleSkillsDatas);
+        if(! in_array( $skill_id,$possibleSkills)) {
+            throw new \Bga\GameFramework\VisibleSystemException("You cannot teach this skill, see ".json_encode($possibleSkills));
+        }
+
+        $possibleTargets = $possibleSkillsDatas[$skill_id]['g_ids'];
+        if(! in_array( $gangster_id,$possibleTargets)) {
+            throw new \Bga\GameFramework\VisibleSystemException("You cannot teach skill $skill_id to this gangster, see ".json_encode($possibleTargets));
+        }
+
+        $this->teachSkill($player_id, $gangster_id, $skill_id);
+
+        $this->removeActionFromEndTurn($player_id,$actionType);
+        $this->gamestate->nextState('stay');
+    }
 
     function actSkipEndTurn() {
         self::checkAction('actSkipEndTurn');
@@ -2006,18 +2058,7 @@ class Gangsta extends Table {
         }
 
         $skill_id = self::getGameStateValue('rewardParam');
-        self::dbQuery("UPDATE card SET card_skills=$skill_id where card_id = $gangster_id");
-
-        self::notifyAllPlayers('teach',
-                               clienttranslate('${player_name} teaches ${skill_name} to one of their gangster'), [
-                                   'i18n' => ['skill_name'],
-                                    'preserve' => ['skill'],
-                                   'player_id' => $player_id,
-                                   'player_name' => self::getActivePlayerName(),
-                                   'skill' => $skill_id,
-                                   'skill_name' => $this->skill_name[$skill_id],
-                                   'gangster' => $gangster_id,
-                               ]);
+        $this->teachSkill($player_id, $gangster_id, $skill_id);
 
         self::setGameStateValue('rewardParam', 0);
         self::setGameStateValue('lastPerformedHeist', 0);
