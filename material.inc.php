@@ -47,6 +47,7 @@ $this -> Phase_Names = array(
     'gangwars' => clienttranslate('Gang War'),
     'domination' => clienttranslate('Domination'),
 );
+$this->gameConstants['Phase_Names'] = $this -> Phase_Names;
 
 $this -> Clan_type = array(
     1=> clienttranslate('Bratva'),

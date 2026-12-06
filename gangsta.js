@@ -1999,7 +1999,11 @@ define([
             updateChapterTitle(){
                 debug("updateChapterTitle()", this.gamedatas.activePhaseId);
                 let chap = parseInt(this.gamedatas.activePhaseId) + 1; 
-                document.getElementById('gng_chap').innerText = this.format_string(_('Chapter ${n}'), { 'n': chap });
+                let chap_name_key = this.gamedatas.constants.gamePhases[chap -1];
+                let chap_name = _(this.gamedatas.constants.Phase_Names[chap_name_key]);
+                document.getElementById('gng_chap').innerText = this.format_string(_('Chapter ${n}'), { 'n': chap }) 
+                    + ' - ' 
+                    + chap_name;
             },
 
             /* @Override BGA standard error handling (for specific errors only) */
