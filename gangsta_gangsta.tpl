@@ -294,6 +294,16 @@
                           <p>${coop_t}</p>\
                       </td>\
                   </tr>\
+                  <tr>\
+                      <th>\
+                          <span class="gng_token_holder">\
+                            <div data-token_type="2" class="gng_token custom_icon familyIconLarge"></div>\
+                          </span>\
+                      </th>\
+                      <td>\
+                          <h3>${dual_allegiance}</h3>\
+                      </td>\
+                  </tr>\
               </tbody>\
           </table>\
         </div>';

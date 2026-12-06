@@ -472,6 +472,7 @@ define([
                     "rally_t": _("Make all of your gangsters available."),
                     "coop": _("Cooperative Heists (Chapters II & III)"),
                     "coop_t": _("First engage one of your gangsters, then you can engage your or other player's available gangsters as if they were yours. The initiator gains the reward on the left. If 2 or more players are involved, everyone involved gains the reward on the right."),
+                    "dual_allegiance": _('Dual allegiance'),
                 });
 
                 // Show the dialog

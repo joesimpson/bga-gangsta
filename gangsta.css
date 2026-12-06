@@ -400,6 +400,15 @@ html[data-theme="dark"] .card_tooltip {
     margin: 0 1px;
 }
 
+#game-help .gng_token_holder
+{
+    display: inline-block;
+    width: 40px;
+    height: 40px;
+    position: relative;
+    display: flex;
+    justify-content: center;
+}
 
 .gng_token[data-token_type="1"] {/*TOKEN_TYPE_CARGO */
     background-image: url('img/sprite_rewards.png');
