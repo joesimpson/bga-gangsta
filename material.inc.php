@@ -2986,7 +2986,7 @@ $this->resource_types = [
     ],
     914 => [
         'ability' => 'port_warehouses',
-        'influence' => 2,
+        'influence' => 3,
         'name' => clienttranslate('Port warehouses'),
         'cost' => [
             1 => 0,

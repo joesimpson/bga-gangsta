@@ -400,6 +400,10 @@ html[data-theme="dark"] .card_tooltip {
     margin: 0 1px;
 }
 
+.resource_ability_value .gng_ability_secondary_text{
+    font-style: italic;
+}
+
 #game-help .gng_token_holder
 {
     display: inline-block;

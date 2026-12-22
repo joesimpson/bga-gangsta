@@ -1448,12 +1448,19 @@ define([
             },
             
             formatResourceCardAbilityText: function (abilityValue, cardDatas) {
+                let icon_coop = '<span class="reward-icon reward-coop"></span>';
+                let coopNotAlone = '<span class="gng_ability_secondary_text">' + this.format_string(_("This does not apply to Cooperative Heists ${icon_coop} performed alone." ),{
+                            'icon_coop':icon_coop,
+                        }) + '</span>';
                 let descriptionMap = new Map([
                     ['police_station', this.format_string(_('Never pay more than $${n} to the bank when a Snitch is revealed. The usual rules apply if you are unable to shell out $${n}.'),{n:1 })],
                     ['black_market', this.format_string(_('Receive + $${n} when you Pass your Turn.'),{n:2 })],
                     ['hq', this.format_string(_('Pay $${n} to make your entire gang available'),{ n:1})],
                     ['counterfeit_printing', this.format_string(_('Receive $${n} at the beginning of each of your turns. Discard the Counterfeit printing card during the gang war and place it with your stored Heist Cards.'),{n:1 })],
-                    ['private_jet', this.format_string(_('If you just performed or participated in a Cooperative Heist ${icon_coop}, make any of your gangsters Available.'),{ icon_coop:'<span class="reward-icon reward-coop"></span>' })],
+                    ['private_jet', this.format_string(_('If you just performed or participated in a Cooperative Heist ${icon_coop}, make any of your gangsters Available.'),{ icon_coop: icon_coop })
+                        + "<br/>"
+                        + coopNotAlone
+                    ],
                     ['media', this.format_string(_('Receive ${n} influence ${icon_influence} at the end of the game for each stored heist wich includes Influence Points (with a maximum of ${max}).'),{n:1,max:6, icon_influence: '<span class="reward-icon reward-influence"></span>'})],
                     ['high_tech_eq', this.format_string(_('Ignore one requirement of your choice if you perform ${a} or ${b}.'),{ a:_('Art theft'), b: _('Hack attack')})],
                     ['private_society', this.format_string(_('At the end of your turn, make one of your leaders ${icon_leader} available for free.'),{icon_leader: `<span class="skill leader"></span>` })],
@@ -1464,9 +1471,11 @@ define([
                     ['crypto_invest', this.format_string(_('Receive $${n} at the beginning of your turn if your gang is synchronized.'),{'n':2 })],
                     ['port_warehouses', 
                         this.format_string(_('Each time you perform or participate in a Cooperative Heist ${icon_coop}, add a ${token_icon} token on this card.'),{
-                            'icon_coop':'<span class="reward-icon reward-coop"></span>',
+                            'icon_coop':icon_coop,
                             'token_icon': this.formatTooltipIconPortToken() ,
                         }) 
+                        + "<br/>"
+                        + coopNotAlone
                         + "<br/>"
                         + "<br/>"
                         + this.format_string(_('At the end of your turn, you may spend ${n} ${token_icon} to play again. (You cannot replay twice in a row.)' ),{
@@ -1474,9 +1483,11 @@ define([
                             'token_icon': this.formatTooltipIconPortToken() ,
                         })
                         + "<br/>"
+                        + '<span class="gng_ability_secondary_text">'
                         + this.format_string(_("At the end of the game, unused ${token_icon} tokens don't give anything." ),{
                             'token_icon': this.formatTooltipIconPortToken() ,
                         })
+                        + '</span>'
                     ],
                     ['dual_allegiance', 
                         this.format_string(_('Immediately choose an opponent gangster (not the Boss) and place a ${token_icon} token on the gangster card.'),{
