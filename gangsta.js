@@ -1043,7 +1043,10 @@ define([
                             this.enteringSnitch(args);
                             break;
                         case 'endTurnActions':
-                            this.statusBar.addActionButton( _('Skip'), () => this.bgaPerformAction('actSkipEndTurn'),{destination:$('customActions')});
+                            this.statusBar.addActionButton( _('Skip'), () => this.bgaPerformAction('actSkipEndTurn'),{
+                                'destination':$('customActions'), 
+                                'color': 'secondary',
+                            });
                             break;
                         case 'gdgMulti':
                             //console.log(args);
