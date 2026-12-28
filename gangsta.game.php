@@ -4093,5 +4093,19 @@ class Gangsta extends Table {
             $sql = "UPDATE DBPREFIX_card SET card_order = card_type where card_order = 0 and card_location = 'hand'";
             self::applyDbUpgradeToAllDB($sql);
         }
+        
+        if ($from_version <= 2612281550) {
+            // ! important ! Use DBPREFIX_<table_name> for all tables
+
+            $sql = "CREATE TABLE IF NOT EXISTS DBPREFIX_token (
+                    `token_id` int NOT NULL AUTO_INCREMENT,
+                    `token_state` int DEFAULT 0,
+                    `token_location` varchar(32) NOT NULL,
+                    `token_type` int NOT NULL,
+                    `token_player_id` int NULL,
+                    PRIMARY KEY (`token_id`)
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8 AUTO_INCREMENT=1 ;";
+            self::applyDbUpgradeToAllDB($sql);
+        }
     }
 }
